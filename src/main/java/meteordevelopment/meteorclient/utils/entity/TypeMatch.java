@@ -7,16 +7,10 @@ package meteordevelopment.meteorclient.utils.entity;
 
 import meteordevelopment.meteorclient.mc.TypeIds;
 import meteordevelopment.meteorclient.mc.Vanilla;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.item.Item;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Matches entities, items and block entities by namespaced identifier strings.
@@ -47,36 +41,6 @@ public final class TypeMatch {
         return false;
     }
 
-    /** Resolves an entity type by identifier, or null when it does not exist in this version. */
-    public static EntityType<?> entityType(String id) {
-        Object value = lookup("ENTITY_TYPE", id);
-        return value instanceof EntityType<?> type ? type : null;
-    }
-
-    /** Resolves an item by identifier, or null when it does not exist in this version. */
-    public static Item item(String id) {
-        Object value = lookup("ITEM", id);
-        return value instanceof Item item ? item : null;
-    }
-
-    public static Set<EntityType<?>> entityTypes(Collection<String> ids) {
-        Set<EntityType<?>> types = new HashSet<>();
-        for (String id : ids) {
-            EntityType<?> type = entityType(id);
-            if (type != null) types.add(type);
-        }
-        return types;
-    }
-
-    public static Set<Item> items(Collection<String> ids) {
-        Set<Item> types = new HashSet<>();
-        for (String id : ids) {
-            Item item = item(id);
-            if (item != null) types.add(item);
-        }
-        return types;
-    }
-
     /** Converts typed registry objects into identifier strings for string-list defaults. */
     public static List<String> ids(Collection<?> types) {
         List<String> ids = new ArrayList<>(types.size());
@@ -93,52 +57,5 @@ public final class TypeMatch {
 
     public static boolean isShulkerBox(Object item) {
         return isIn(TypeIds.SHULKER_BOXES, item);
-    }
-
-    private static Object lookup(String registryField, String id) {
-        if (id == null || id.isEmpty()) return null;
-
-        try {
-            Class<?> registryClass;
-            try {
-                registryClass = Class.forName("net.minecraft.core.registries.BuiltInRegistries");
-            } catch (ClassNotFoundException e) {
-                registryClass = Class.forName("net.minecraft.core.Registry");
-            }
-
-            Object registry = registryClass.getField(registryField).get(null);
-
-            Class<?> keyClass;
-            try {
-                keyClass = Class.forName("net.minecraft.resources.Identifier");
-            } catch (ClassNotFoundException e) {
-                keyClass = Class.forName("net.minecraft.util.ResourceLocation");
-            }
-
-            Constructor<?> constructor = null;
-            for (Constructor<?> candidate : keyClass.getDeclaredConstructors()) {
-                if (candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == String.class) {
-                    candidate.setAccessible(true);
-                    constructor = candidate;
-                    break;
-                }
-            }
-
-            Method get = null;
-            for (Method candidate : registry.getClass().getMethods()) {
-                if (candidate.getName().equals("get") && candidate.getParameterCount() == 1
-                    && candidate.getParameterTypes()[0].isAssignableFrom(keyClass)) {
-                    get = candidate;
-                    break;
-                }
-            }
-
-            if (constructor == null || get == null) return null;
-
-            String fullId = id.contains(":") ? id : "minecraft:" + id;
-            return get.invoke(registry, constructor.newInstance(fullId));
-        } catch (Throwable t) {
-            return null;
-        }
     }
 }
