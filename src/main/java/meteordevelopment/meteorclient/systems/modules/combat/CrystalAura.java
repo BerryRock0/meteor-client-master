@@ -5,11 +5,11 @@
 
 package meteordevelopment.meteorclient.systems.modules.combat;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.MobEffectUtils;
 
 import meteordevelopment.meteorclient.mc.InventoryUtils;
 
-import meteordevelopment.meteorclient.mc.EntityTypes;
 
 import com.google.common.util.concurrent.AtomicDouble;
 import it.unimi.dsi.fastutil.ints.*;
@@ -52,7 +52,6 @@ import net.minecraft.network.protocol.game.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.player.Player;
@@ -155,11 +154,10 @@ public class CrystalAura extends Module {
         .build()
     );
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Entities to attack.")
-        .onlyAttackable()
-        .defaultValue(EntityTypes.PLAYER, EntityTypes.WARDEN, EntityTypes.WITHER)
+        .defaultValue("player", "warden", "wither")
         .build()
     );
 
@@ -1238,7 +1236,7 @@ public class CrystalAura extends Module {
             }
 
             // Animals, water animals, monsters, bats, misc
-            if (!(entities.get().contains(livingEntity.getType()))) continue;
+            if (!(TypeMatch.isIn(entities.get(), livingEntity.getType()))) continue;
 
             // Close enough to damage
             if (livingEntity.distanceToSqr(mc.player) > targetRange.get() * targetRange.get()) continue;

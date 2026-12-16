@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.player;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.InventoryUtils;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -18,7 +19,6 @@ import meteordevelopment.meteorclient.systems.modules.combat.AutoTotem;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.SlotUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -72,7 +72,7 @@ public class AutoReplenish extends Module {
         .build()
     );
 
-    private final Setting<List<Item>> excludedItems = sgGeneral.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> excludedItems = sgGeneral.add(new StringListSetting.Builder()
         .name("excluded-items")
         .description("Items that won't be replenished.")
         .build()
@@ -132,8 +132,8 @@ public class AutoReplenish extends Module {
 
         if (slot == 9) slot = SlotUtils.OFFHAND;
 
-        if (excludedItems.get().contains(stack.getItem())) return;
-        if (excludedItems.get().contains(prevStack.getItem())) return;
+        if (TypeMatch.isIn(excludedItems.get(), stack.getItem())) return;
+        if (TypeMatch.isIn(excludedItems.get(), prevStack.getItem())) return;
 
         int fromSlot = -1;
 

@@ -5,9 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.modules.combat;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.InventoryUtils;
 
-import meteordevelopment.meteorclient.mc.EntityTypes;
 
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -43,14 +43,11 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-import meteordevelopment.meteorclient.mc.Items;
-import meteordevelopment.meteorclient.mc.TypeIds;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 public class KillAura extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -66,11 +63,10 @@ public class KillAura extends Module {
         .build()
     );
 
-    private final Setting<List<Item>> weapons = sgGeneral.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> weapons = sgGeneral.add(new StringListSetting.Builder()
         .name("selected-weapon-types")
         .description("Which types of weapons to attack with (if you select the diamond sword, any type of sword may be used to attack).")
-        .defaultValue(Items.DIAMOND_SWORD, Items.DIAMOND_AXE, Items.TRIDENT)
-        .filter(FILTER::contains)
+        .defaultValue("diamond_sword", "diamond_axe", "trident")
         .visible(() -> attackWhenHolding.get() == AttackItems.Weapons)
         .build()
     );
@@ -99,11 +95,10 @@ public class KillAura extends Module {
 
     // Targeting
 
-    private final Setting<Set<EntityType<?>>> entities = sgTargeting.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgTargeting.add(new StringListSetting.Builder()
         .name("entities")
         .description("Entities to attack.")
-        .onlyAttackable()
-        .defaultValue(EntityTypes.PLAYER)
+        .defaultValue("player")
         .build()
     );
 
@@ -210,8 +205,6 @@ public class KillAura extends Module {
         .sliderMax(10)
         .build()
     );
-
-    private final static Set<Item> FILTER = Vanilla.resolveItems(TypeIds.WEAPONS);
     private final List<Entity> targets = new ArrayList<>();
     private int switchTimer, hitTimer;
     public boolean attacking, swapped;
@@ -305,7 +298,7 @@ public class KillAura extends Module {
             range.get()
         )) return false;
 
-        if (!entities.get().contains(entity.getType())) return false;
+        if (!TypeMatch.isIn(entities.get(), entity.getType())) return false;
         if (ignoreNamed.get() && entity.hasCustomName()) return false;
         if (!PlayerUtils.canSeeEntity(entity) && !PlayerUtils.isWithin(entity, wallsRange.get())) return false;
         if (ignoreTamed.get()) {
@@ -371,14 +364,14 @@ public class KillAura extends Module {
     private boolean acceptableWeapon(ItemStack stack) {
         if (attackWhenHolding.get() == AttackItems.All) return true;
 
-        if (weapons.get().contains(Items.DIAMOND_SWORD) && stack.is(ItemTags.SWORDS)) return true;
-        if (weapons.get().contains(Items.DIAMOND_AXE) && stack.is(ItemTags.AXES)) return true;
-        if (weapons.get().contains(Items.DIAMOND_PICKAXE) && stack.is(ItemTags.PICKAXES)) return true;
-        if (weapons.get().contains(Items.DIAMOND_SHOVEL) && stack.is(ItemTags.SHOVELS)) return true;
-        if (weapons.get().contains(Items.DIAMOND_HOE) && stack.is(ItemTags.HOES)) return true;
+        if (TypeMatch.containsId(weapons.get(), "diamond_sword") && stack.is(ItemTags.SWORDS)) return true;
+        if (TypeMatch.containsId(weapons.get(), "diamond_axe") && stack.is(ItemTags.AXES)) return true;
+        if (TypeMatch.containsId(weapons.get(), "diamond_pickaxe") && stack.is(ItemTags.PICKAXES)) return true;
+        if (TypeMatch.containsId(weapons.get(), "diamond_shovel") && stack.is(ItemTags.SHOVELS)) return true;
+        if (TypeMatch.containsId(weapons.get(), "diamond_hoe") && stack.is(ItemTags.HOES)) return true;
         if (Vanilla.isMace(stack)) return true;
-        if (weapons.get().contains(Items.DIAMOND_SPEAR) && Vanilla.isSpear(stack)) return true;
-        return weapons.get().contains(Items.TRIDENT) && stack.getItem() instanceof TridentItem;
+        if (TypeMatch.containsId(weapons.get(), "diamond_spear") && Vanilla.isSpear(stack)) return true;
+        return TypeMatch.containsId(weapons.get(), "trident") && stack.getItem() instanceof TridentItem;
     }
 
     public Entity getTarget() {

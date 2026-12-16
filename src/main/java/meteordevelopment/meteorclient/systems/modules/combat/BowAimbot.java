@@ -5,6 +5,8 @@
 
 package meteordevelopment.meteorclient.systems.modules.combat;
 
+import java.util.List;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.pathing.PathManagers;
 import meteordevelopment.meteorclient.settings.*;
@@ -19,7 +21,6 @@ import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -42,10 +43,9 @@ public class BowAimbot extends Module {
         .build()
     );
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Entities to attack.")
-        .onlyAttackable()
         .build()
     );
 
@@ -102,7 +102,7 @@ public class BowAimbot extends Module {
             if ((entity instanceof LivingEntity livingEntity && livingEntity.isDeadOrDying()) || !entity.isAlive())
                 return false;
             if (!PlayerUtils.isWithin(entity, range.get())) return false;
-            if (!entities.get().contains(entity.getType())) return false;
+            if (!TypeMatch.isIn(entities.get(), entity.getType())) return false;
             if (!nametagged.get() && entity.hasCustomName()) return false;
             if (!PlayerUtils.canSeeEntity(entity)) return false;
             if (entity instanceof Player player) {

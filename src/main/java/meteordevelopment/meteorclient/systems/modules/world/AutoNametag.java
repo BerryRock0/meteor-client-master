@@ -5,6 +5,8 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import java.util.List;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.Vanilla;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -21,17 +23,15 @@ import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import meteordevelopment.meteorclient.mc.Items;
 import net.minecraft.world.phys.EntityHitResult;
 
 import java.util.Iterator;
-import java.util.Set;
 
 public class AutoNametag extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Which entities to nametag.")
         .build()
@@ -95,7 +95,7 @@ public class AutoNametag extends Module {
         // Target
         target = TargetUtils.get(entity -> {
             if (!PlayerUtils.isWithin(entity, range.get())) return false;
-            if (!entities.get().contains(entity.getType())) return false;
+            if (!TypeMatch.isIn(entities.get(), entity.getType())) return false;
 
             if (entity.hasCustomName() && (!renametag.get() || entity.getCustomName().equals(mc.player.getInventory().getItem(findNametag.slot()).getDisplayName())))
                 return false;

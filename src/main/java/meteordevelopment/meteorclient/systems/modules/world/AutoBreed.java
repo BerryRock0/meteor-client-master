@@ -5,6 +5,8 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import java.util.List;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.mc.Vanilla;
 import meteordevelopment.meteorclient.settings.*;
@@ -16,25 +18,21 @@ import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import meteordevelopment.meteorclient.mc.EntityTypes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.phys.EntityHitResult;
 
 import java.util.LinkedHashMap;
-import java.util.Set;
 
 public class AutoBreed extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Entities to breed.")
-        .defaultValue(EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.COW,
-            EntityTypes.MOOSHROOM, EntityTypes.SHEEP, EntityTypes.PIG, EntityTypes.CHICKEN, EntityTypes.WOLF,
-            EntityTypes.CAT, EntityTypes.OCELOT, EntityTypes.RABBIT, EntityTypes.LLAMA, EntityTypes.TURTLE,
-            EntityTypes.PANDA, EntityTypes.FOX, EntityTypes.BEE, EntityTypes.STRIDER, EntityTypes.HOGLIN)
-        .onlyAttackable()
+        .defaultValue("horse", "donkey", "cow",
+            "mooshroom", "sheep", "pig", "chicken", "wolf",
+            "cat", "ocelot", "rabbit", "llama", "turtle",
+            "panda", "fox", "bee", "strider", "hoglin")
         .build()
     );
 
@@ -95,7 +93,7 @@ public class AutoBreed extends Module {
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof Animal animal)) continue;
 
-            if (!entities.get().contains(animal.getType())
+            if (!TypeMatch.isIn(entities.get(), animal.getType())
                 || !mobAgeFilter.get().test(animal)
                 || animalsFed.containsKey(animal)
                 || !PlayerUtils.isWithin(animal, range.get())

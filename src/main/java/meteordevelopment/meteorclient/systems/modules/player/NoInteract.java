@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.player;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.events.entity.player.AttackEntityEvent;
 import meteordevelopment.meteorclient.events.entity.player.InteractBlockEvent;
 import meteordevelopment.meteorclient.events.entity.player.InteractEntityEvent;
@@ -19,14 +20,12 @@ import meteordevelopment.orbit.EventPriority;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
-import java.util.Set;
 
 public class NoInteract extends Module {
     private final SettingGroup sgBlocks = settings.createGroup("Blocks");
@@ -69,10 +68,9 @@ public class NoInteract extends Module {
 
     // Entities
 
-    private final Setting<Set<EntityType<?>>> entityHit = sgEntities.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entityHit = sgEntities.add(new StringListSetting.Builder()
         .name("entity-hit")
         .description("Cancel entity hitting.")
-        .onlyAttackable()
         .build()
     );
 
@@ -83,10 +81,9 @@ public class NoInteract extends Module {
         .build()
     );
 
-    private final Setting<Set<EntityType<?>>> entityInteract = sgEntities.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entityInteract = sgEntities.add(new StringListSetting.Builder()
         .name("entity-interact")
         .description("Cancel entity interaction.")
-        .onlyAttackable()
         .build()
     );
 
@@ -185,7 +182,7 @@ public class NoInteract extends Module {
             return false;
 
         // Entities
-        return entityHitMode.get().allows(entityHit.get().contains(entity.getType()));
+        return entityHitMode.get().allows(TypeMatch.isIn(entityHit.get(), entity.getType()));
     }
 
     private boolean shouldInteractEntity(Entity entity, InteractionHand hand) {
@@ -213,7 +210,7 @@ public class NoInteract extends Module {
             return false;
 
         // Entities
-        return entityInteractMode.get().allows(entityInteract.get().contains(entity.getType()));
+        return entityInteractMode.get().allows(TypeMatch.isIn(entityInteract.get(), entity.getType()));
     }
 
     public enum HandMode {

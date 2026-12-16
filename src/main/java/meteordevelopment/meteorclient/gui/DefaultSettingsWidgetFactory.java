@@ -61,8 +61,6 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
         factories.put(BlockSetting.class, (table, setting) -> blockW(table, (BlockSetting) setting));
         factories.put(BlockListSetting.class, (table, setting) -> blockListW(table, (BlockListSetting) setting));
         factories.put(ItemSetting.class, (table, setting) -> itemW(table, (ItemSetting) setting));
-        factories.put(ItemListSetting.class, (table, setting) -> itemListW(table, (ItemListSetting) setting));
-        factories.put(EntityTypeListSetting.class, (table, setting) -> entityTypeListW(table, (EntityTypeListSetting) setting));
         factories.put(EnchantmentListSetting.class, (table, setting) -> enchantmentListW(table, (EnchantmentListSetting) setting));
         factories.put(ModuleListSetting.class, (table, setting) -> moduleListW(table, (ModuleListSetting) setting));
         factories.put(PacketListSetting.class, (table, setting) -> packetListW(table, (PacketListSetting) setting));
@@ -300,14 +298,6 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
         };
 
         reset(table, setting, () -> item.set(DisplayItemUtils.toStack(setting.get())));
-    }
-
-    private void itemListW(WTable table, ItemListSetting setting) {
-        selectW(table, setting, () -> Vanilla.setScreen(new ItemListSettingScreen(theme, setting)));
-    }
-
-    private void entityTypeListW(WTable table, EntityTypeListSetting setting) {
-        selectW(table, setting, () -> Vanilla.setScreen(new EntityTypeListSettingScreen(theme, setting)));
     }
 
     private void enchantmentListW(WTable table, EnchantmentListSetting setting) {

@@ -399,6 +399,10 @@ java {
         // Version-specific source trees are not Javadoc-clean (they intentionally reference
         // APIs from a single Minecraft release), so only publish sources in CI builds.
         withSourcesJar()
+
+        tasks.named<Jar>("sourcesJar") {
+            duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.EXCLUDE
+        }
     }
 }
 
@@ -638,10 +642,6 @@ tasks {
         // do not exhaust the compiler daemon. Override with -PjavacMaxErrs=N when auditing.
         val maxErrs = providers.gradleProperty("javacMaxErrs").getOrElse("200")
         options.compilerArgs.addAll(listOf("-Xmaxerrs", maxErrs))
-    }
-
-    named<Jar>("sourcesJar") {
-        duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.EXCLUDE
     }
 
     javadoc {

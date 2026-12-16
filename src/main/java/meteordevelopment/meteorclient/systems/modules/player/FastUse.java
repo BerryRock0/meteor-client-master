@@ -5,11 +5,11 @@
 
 package meteordevelopment.meteorclient.systems.modules.player;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -29,7 +29,7 @@ public class FastUse extends Module {
         .build()
     );
 
-    private final Setting<List<Item>> items = sgGeneral.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> items = sgGeneral.add(new StringListSetting.Builder()
         .name("items")
         .description("Which items should fast place work on in \"Some\" mode.")
         .visible(() -> mode.get() == Mode.Some)
@@ -65,6 +65,6 @@ public class FastUse extends Module {
     }
 
     private boolean shouldWorkSome(ItemStack itemStack) {
-        return (blocks.get() && itemStack.getItem() instanceof BlockItem) || items.get().contains(itemStack.getItem());
+        return (blocks.get() && itemStack.getItem() instanceof BlockItem) || TypeMatch.isIn(items.get(), itemStack.getItem());
     }
 }

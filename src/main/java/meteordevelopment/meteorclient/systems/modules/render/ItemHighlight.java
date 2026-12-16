@@ -22,6 +22,7 @@ import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.systems.templates.highlights.SlotColor;
 import meteordevelopment.meteorclient.systems.templates.highlights.SlotColors;
 
@@ -91,7 +92,7 @@ public class ItemHighlight extends Module
     public int getColor(ItemStack stack)
     {
 		for(SlotColor unit: SlotColors.get())
-			if (unit.items.get().contains(stack.getItem()) && stack != null && isActive())
+			if (stack != null && TypeMatch.isIn(unit.items.get(), stack.getItem()) && isActive())
 				return unit.color.get().getPacked();
 
         return -1;

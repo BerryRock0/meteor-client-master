@@ -5,23 +5,23 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import java.util.List;
+import meteordevelopment.meteorclient.settings.StringListSetting;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.Vanilla;
 //Created by squidoodly 16/07/2020
 
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.BoolSetting;
-import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.utils.entity.EntityUtils;
 import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.equine.Llama;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
@@ -31,7 +31,6 @@ import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.phys.EntityHitResult;
 
-import java.util.Set;
 
 public class AutoMount extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -50,10 +49,9 @@ public class AutoMount extends Module {
         .build()
     );
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Rideable entities.")
-        .filter(EntityUtils::isRideable)
         .build()
     );
 
@@ -68,7 +66,7 @@ public class AutoMount extends Module {
         if (mc.player.getMainHandItem().getItem() instanceof SpawnEggItem) return;
 
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!entities.get().contains(entity.getType())) continue;
+            if (!TypeMatch.isIn(entities.get(), entity.getType())) continue;
             if (!PlayerUtils.isWithin(entity, 4)) continue;
             if ((entity instanceof Pig || entity instanceof SkeletonHorse || entity instanceof Strider || entity instanceof ZombieHorse) && !((Mob) entity).isSaddled())
                 continue;

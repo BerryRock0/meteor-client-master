@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.player;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.InventoryUtils;
 
 import it.unimi.dsi.fastutil.booleans.BooleanBinaryOperator;
@@ -29,7 +30,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import meteordevelopment.meteorclient.mc.Items;
 
 import java.util.List;
 
@@ -42,22 +42,20 @@ public class AutoEat extends Module {
     private final SettingGroup sgThreshold = settings.createGroup("Threshold");
 
     // General
-    public final Setting<List<Item>> blacklist = sgGeneral.add(new ItemListSetting.Builder()
+    public final Setting<List<String>> blacklist = sgGeneral.add(new StringListSetting.Builder()
         .name("blacklist")
         .description("Which items to not eat.")
         .defaultValue(
-            Items.ENCHANTED_GOLDEN_APPLE,
-            Items.GOLDEN_APPLE,
-            Items.CHORUS_FRUIT,
-            Items.POISONOUS_POTATO,
-            Items.PUFFERFISH,
-            Items.CHICKEN,
-            Items.ROTTEN_FLESH,
-            Items.SPIDER_EYE,
-            Items.SUSPICIOUS_STEW
+            "enchanted_golden_apple",
+            "golden_apple",
+            "chorus_fruit",
+            "poisonous_potato",
+            "pufferfish",
+            "chicken",
+            "rotten_flesh",
+            "spider_eye",
+            "suspicious_stew"
         )
-        .filter(Utils::isFood)
-        .bypassFilterWhenSavingAndLoading()
         .build()
     );
 
@@ -289,7 +287,7 @@ public class AutoEat extends Module {
     private int findSlot() {
         // prefer offhand
         Item offHandItem = mc.player.getOffhandItem().getItem();
-        if (Utils.isFood(offHandItem) && !blacklist.get().contains(offHandItem)) return SlotUtils.OFFHAND;
+        if (Utils.isFood(offHandItem) && !TypeMatch.isIn(blacklist.get(), offHandItem)) return SlotUtils.OFFHAND;
 
         // if offhand empty, prefer best in hotbar
         int slot = findBestFood(SlotUtils.HOTBAR_START, SlotUtils.HOTBAR_END);
@@ -316,7 +314,7 @@ public class AutoEat extends Module {
 
             // Skip if item is in blacklist
             Item item = stack.getItem();
-            if (blacklist.get().contains(item)) continue;
+            if (TypeMatch.isIn(blacklist.get(), item)) continue;
 
             // Check if hunger value is better
             float hunger = prioritise.get().value(food);

@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.render;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.*;
@@ -41,11 +42,10 @@ public class Trajectories extends Module {
 
     // General
 
-    private final Setting<List<Item>> items = sgGeneral.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> items = sgGeneral.add(new StringListSetting.Builder()
         .name("items")
         .description("Items to display trajectories for.")
-        .defaultValue(getDefaultItems())
-        .filter(this::itemFilter)
+        .defaultValue(TypeMatch.ids(getDefaultItems()))
         .build()
     );
 
@@ -192,9 +192,9 @@ public class Trajectories extends Module {
 
         // Get item
         ItemStack itemStack = player.getMainHandItem();
-        if (!items.get().contains(itemStack.getItem())) {
+        if (!TypeMatch.isIn(items.get(), itemStack.getItem())) {
             itemStack = player.getOffhandItem();
-            if (!items.get().contains(itemStack.getItem())) return;
+            if (!TypeMatch.isIn(items.get(), itemStack.getItem())) return;
         }
 
         // Calculate paths

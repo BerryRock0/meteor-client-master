@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.InventoryUtils;
 
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
@@ -296,13 +297,13 @@ public class HighwayBuilder extends Module {
 
     // Inventory
 
-    private final Setting<List<Item>> trashItems = sgInventory.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> trashItems = sgInventory.add(new StringListSetting.Builder()
         .name("trash-items")
         .description("Items that are considered trash and can be thrown out.")
         .defaultValue(
-            Items.NETHERRACK, Items.QUARTZ, Items.GOLD_NUGGET, Items.GOLDEN_SWORD, Items.GLOWSTONE_DUST,
-            Items.GLOWSTONE, Items.BLACKSTONE, Items.BASALT, Items.GHAST_TEAR, Items.SOUL_SAND, Items.SOUL_SOIL,
-            Items.ROTTEN_FLESH, Items.MAGMA_BLOCK
+            "netherrack", "quartz", "gold_nugget", "golden_sword", "glowstone_dust",
+            "glowstone", "blackstone", "basalt", "ghast_tear", "soul_sand", "soul_soil",
+            "rotten_flesh", "magma_block"
         )
         .build()
     );
@@ -968,7 +969,7 @@ public class HighwayBuilder extends Module {
                 // still should prioritise trash
                 int slot = findAndMoveToHotbar(b, itemStack -> {
                     if (!(itemStack.getItem() instanceof BlockItem)) return false;
-                    return b.trashItems.get().contains(itemStack.getItem());
+                    return TypeMatch.isIn(b.trashItems.get(), itemStack.getItem());
                 });
 
                 // next we prioritise placement blocks
@@ -1115,7 +1116,7 @@ public class HighwayBuilder extends Module {
                 for (int i = 0; i < InventoryUtils.getNonEquipmentItems(b.mc.player.getInventory()).size(); i++) {
                     ItemStack itemStack = b.mc.player.getInventory().getItem(i);
 
-                    if (itemStack.getItem() instanceof BlockItem && b.trashItems.get().contains(itemStack.getItem()) && itemStack.getCount() > biggestCount) {
+                    if (itemStack.getItem() instanceof BlockItem && TypeMatch.isIn(b.trashItems.get(), itemStack.getItem()) && itemStack.getCount() > biggestCount) {
                         biggestCount = itemStack.getCount();
                         skipSlot = i;
 
@@ -1156,7 +1157,7 @@ public class HighwayBuilder extends Module {
 
                     ItemStack itemStack = b.mc.player.getInventory().getItem(i);
 
-                    if (b.trashItems.get().contains(itemStack.getItem())) {
+                    if (TypeMatch.isIn(b.trashItems.get(), itemStack.getItem())) {
                         InvUtils.drop().slot(i);
                         threwItems = true;
                         return;
@@ -2048,7 +2049,7 @@ public class HighwayBuilder extends Module {
                 if (replaceTools && AutoTool.isTool(itemStack)) return i;
 
                 // Store the slot if it contains thrash
-                if (b.trashItems.get().contains(itemStack.getItem())) thrashSlot = i;
+                if (TypeMatch.isIn(b.trashItems.get(), itemStack.getItem())) thrashSlot = i;
 
                 // Update tracked stats about slots that contain building blocks
                 if (itemStack.getItem() instanceof BlockItem blockItem && (b.blocksToPlace.get().contains(blockItem.getBlock()) || b.blocksToPlace.get().contains(Blocks.OBSIDIAN) && blockItem == Items.ENDER_CHEST)) {
@@ -2189,7 +2190,7 @@ public class HighwayBuilder extends Module {
         protected int findBlocksToPlacePrioritizeTrash(HighwayBuilder b) {
             int slot = findAndMoveToHotbar(b, itemStack -> {
                 if (!(itemStack.getItem() instanceof BlockItem)) return false;
-                return b.trashItems.get().contains(itemStack.getItem());
+                return TypeMatch.isIn(b.trashItems.get(), itemStack.getItem());
             });
 
             return slot != -1 ? slot : findBlocksToPlace(b);

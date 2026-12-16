@@ -5,16 +5,16 @@
 
 package meteordevelopment.meteorclient.systems.modules.render;
 
+import java.util.List;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.resources.Identifier;
 
-import java.util.Set;
 
 public class Chams extends Module {
     private final SettingGroup sgThroughWalls = settings.createGroup("Through Walls");
@@ -24,10 +24,9 @@ public class Chams extends Module {
 
     // Through walls
 
-    public final Setting<Set<EntityType<?>>> entities = sgThroughWalls.add(new EntityTypeListSetting.Builder()
+    public final Setting<List<String>> entities = sgThroughWalls.add(new StringListSetting.Builder()
         .name("entities")
         .description("Select entities to show through walls.")
-        .onlyAttackable()
         .build()
     );
 
@@ -179,7 +178,7 @@ public class Chams extends Module {
     }
 
     public boolean shouldRender(Entity entity) {
-        return isActive() && !isShader() && entities.get().contains(entity.getType()) && (entity != mc.player || !ignoreSelfDepth.get());
+        return isActive() && !isShader() && TypeMatch.isIn(entities.get(), entity.getType()) && (entity != mc.player || !ignoreSelfDepth.get());
     }
 
     public boolean isShader() {

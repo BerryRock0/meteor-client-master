@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.misc;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.Vanilla;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -123,7 +124,7 @@ public class InventoryTweaks extends Module {
 
     // Anti drop
 
-    private final Setting<List<Item>> antiDropItems = sgAntiDrop.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> antiDropItems = sgAntiDrop.add(new StringListSetting.Builder()
         .name("anti-drop-items")
         .description("Items to prevent dropping. Doesn't work in creative inventory screen.")
         .build()
@@ -144,7 +145,7 @@ public class InventoryTweaks extends Module {
 
     // Auto Drop
 
-    private final Setting<List<Item>> autoDropItems = sgAutoDrop.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> autoDropItems = sgAutoDrop.add(new StringListSetting.Builder()
         .name("auto-drop-items")
         .description("Items to drop.")
         .build()
@@ -209,7 +210,7 @@ public class InventoryTweaks extends Module {
         .build()
     );
 
-    private final Setting<List<Item>> dumpItems = sgStealDump.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> dumpItems = sgStealDump.add(new StringListSetting.Builder()
         .name("dump-items")
         .description("Items to dump.")
         .build()
@@ -222,7 +223,7 @@ public class InventoryTweaks extends Module {
         .build()
     );
 
-    private final Setting<List<Item>> stealItems = sgStealDump.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> stealItems = sgStealDump.add(new StringListSetting.Builder()
         .name("steal-items")
         .description("Items to steal.")
         .build()
@@ -350,7 +351,7 @@ public class InventoryTweaks extends Module {
         for (int i = autoDropExcludeHotbar.get() ? 9 : 0; i < mc.player.getInventory().getContainerSize(); i++) {
             ItemStack itemStack = mc.player.getInventory().getItem(i);
 
-            if (autoDropItems.get().contains(itemStack.getItem())) {
+            if (TypeMatch.isIn(autoDropItems.get(), itemStack.getItem())) {
                 if ((!autoDropOnlyFullStacks.get() || itemStack.getCount() == itemStack.getMaxStackSize()) &&
                     !(autoDropExcludeEquipped.get() && SlotUtils.isArmor(i))) InvUtils.drop().slot(i);
             }
@@ -362,7 +363,7 @@ public class InventoryTweaks extends Module {
     @EventHandler
     private void onDropItems(DropItemsEvent event) {
         if (antiDropOverrideBind.get().isPressed()) return;
-        if (antiDropItems.get().contains(event.itemStack.getItem())) event.cancel();
+        if (TypeMatch.isIn(antiDropItems.get(), event.itemStack.getItem())) event.cancel();
     }
 
     @EventHandler
@@ -371,7 +372,7 @@ public class InventoryTweaks extends Module {
         if (!(event.entity instanceof ItemFrame)) return;
 
         Item item = mc.player.getItemInHand(event.hand).getItem();
-        if (antiDropItems.get().contains(item)) event.cancel();
+        if (TypeMatch.isIn(antiDropItems.get(), item)) event.cancel();
     }
 
     @EventHandler
@@ -382,7 +383,7 @@ public class InventoryTweaks extends Module {
         if (!(block instanceof DecoratedPotBlock)) return;
 
         Item item = mc.player.getItemInHand(event.hand).getItem();
-        if (antiDropItems.get().contains(item)) event.cancel();
+        if (TypeMatch.isIn(antiDropItems.get(), item)) event.cancel();
     }
 
     // XCarry
@@ -420,14 +421,14 @@ public class InventoryTweaks extends Module {
 
             Item item = handler.getSlot(i).getItem().getItem();
             if (steal) {
-                if (stealFilter.get() == ListMode.Whitelist && !stealItems.get().contains(item))
+                if (stealFilter.get() == ListMode.Whitelist && !TypeMatch.isIn(stealItems.get(), item))
                     continue;
-                if (stealFilter.get() == ListMode.Blacklist && stealItems.get().contains(item))
+                if (stealFilter.get() == ListMode.Blacklist && TypeMatch.isIn(stealItems.get(), item))
                     continue;
             } else {
-                if (dumpFilter.get() == ListMode.Whitelist && !dumpItems.get().contains(item))
+                if (dumpFilter.get() == ListMode.Whitelist && !TypeMatch.isIn(dumpItems.get(), item))
                     continue;
-                if (dumpFilter.get() == ListMode.Blacklist && dumpItems.get().contains(item))
+                if (dumpFilter.get() == ListMode.Blacklist && TypeMatch.isIn(dumpItems.get(), item))
                     continue;
             }
 

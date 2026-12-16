@@ -5,17 +5,15 @@
 
 package meteordevelopment.meteorclient.systems.modules.player;
 
-import java.util.Set;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import java.util.List;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.orbit.EventHandler;
 
 import java.util.List;
 
@@ -64,7 +62,7 @@ public class Collisions extends Module {
         .build()
     );    
 
-    public final Setting<Set<EntityType<?>>> emptyEntity = sgEntity.add(new EntityTypeListSetting.Builder()
+    public final Setting<List<String>> emptyEntity = sgEntity.add(new StringListSetting.Builder()
         .name("emptyentity")
         .description("What blocks should be emptied.")
         .build()
@@ -112,7 +110,7 @@ public class Collisions extends Module {
 
     public boolean emptyEntity(Entity entity)
     {
-        if(emptyEntity.get().contains(entity.getType()))
+        if(TypeMatch.isIn(emptyEntity.get(), entity.getType()))
             return isActive() && emptyEntityCase.get();
         return isActive() && emptyEntityFinal.get();
     }

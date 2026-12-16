@@ -5,6 +5,8 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import java.util.List;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
@@ -18,8 +20,6 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import meteordevelopment.meteorclient.mc.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import meteordevelopment.meteorclient.mc.Items;
 import net.minecraft.world.level.block.Block;
@@ -27,7 +27,6 @@ import meteordevelopment.meteorclient.mc.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Set;
 
 public class Flamethrower extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -74,15 +73,15 @@ public class Flamethrower extends Module {
         .build()
     );
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Entities to cook.")
         .defaultValue(
-            EntityTypes.PIG,
-            EntityTypes.COW,
-            EntityTypes.SHEEP,
-            EntityTypes.CHICKEN,
-            EntityTypes.RABBIT
+            "pig",
+            "cow",
+            "sheep",
+            "chicken",
+            "rabbit"
         )
         .build()
     );
@@ -105,7 +104,7 @@ public class Flamethrower extends Module {
         entity = null;
         ticks++;
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!entities.get().contains(entity.getType()) || !PlayerUtils.isWithin(entity, distance.get())) continue;
+            if (!TypeMatch.isIn(entities.get(), entity.getType()) || !PlayerUtils.isWithin(entity, distance.get())) continue;
             if (entity == mc.player) continue;
             if (!entity.isAlive() || entity.isInPowderSnow || entity.isInWaterOrRain() || entity.fireImmune())
                 continue;

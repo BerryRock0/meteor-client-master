@@ -5,10 +5,10 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import meteordevelopment.meteorclient.settings.StringListSetting;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import java.util.List;
-import java.util.Set;
 
-import meteordevelopment.meteorclient.settings.ItemListSetting;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
@@ -21,7 +21,7 @@ public class Quantities extends Module
 {
     private final SettingGroup sgItems = settings.createGroup("Items");
 
-    private final Setting<List<Item>> items = sgItems.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> items = sgItems.add(new StringListSetting.Builder()
         .name("items")
         .description("Select specific items.")
         .build()
@@ -49,7 +49,7 @@ public class Quantities extends Module
 
     public boolean inItemsList(Item item)
     {
-        return isActive() && items.get().contains(item);
+        return isActive() && TypeMatch.isIn(items.get(), item);
     }
 
     public boolean incr(Item item)
