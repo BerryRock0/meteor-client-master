@@ -11,7 +11,6 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.Xray;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.misc.ListMode;
@@ -100,19 +99,17 @@ public class AutoTool extends Module {
         .build()
     );
 
-    private final Setting<List<Item>> whitelist = sgWhitelist.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> whitelist = sgWhitelist.add(new StringListSetting.Builder()
         .name("whitelist")
         .description("The tools you want to use.")
         .visible(() -> listMode.get() == ListMode.Whitelist)
-        .filter(AutoTool::isTool)
         .build()
     );
 
-    private final Setting<List<Item>> blacklist = sgWhitelist.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> blacklist = sgWhitelist.add(new StringListSetting.Builder()
         .name("blacklist")
         .description("The tools you don't want to use.")
         .visible(() -> listMode.get() == ListMode.Blacklist)
-        .filter(AutoTool::isTool)
         .build()
     );
 

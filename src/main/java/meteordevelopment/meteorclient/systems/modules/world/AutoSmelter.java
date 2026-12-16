@@ -5,18 +5,18 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import meteordevelopment.meteorclient.settings.StringListSetting;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.Vanilla;
 import meteordevelopment.meteorclient.mixininterface.IAbstractFurnaceMenu;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
-import meteordevelopment.meteorclient.settings.ItemListSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
@@ -29,12 +29,10 @@ import java.util.List;
 public class AutoSmelter extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
-    private final Setting<List<Item>> fuelItems = sgGeneral.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> fuelItems = sgGeneral.add(new StringListSetting.Builder()
         .name("fuel-items")
         .description("Items to use as fuel")
-        .defaultValue(Items.COAL, Items.CHARCOAL)
-        .filter(this::fuelItemFilter)
-        .bypassFilterWhenSavingAndLoading()
+        .defaultValue("coal", "charcoal")
         .build()
     );
 
@@ -47,12 +45,10 @@ public class AutoSmelter extends Module {
         .build()
     );
 
-    private final Setting<List<Item>> smeltableItems = sgGeneral.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> smeltableItems = sgGeneral.add(new StringListSetting.Builder()
         .name("smeltable-items")
         .description("Items to smelt")
-        .defaultValue(Items.IRON_ORE, Items.GOLD_ORE, Items.COPPER_ORE, Items.RAW_IRON, Items.RAW_COPPER, Items.RAW_GOLD)
-        .filter(this::smeltableItemFilter)
-        .bypassFilterWhenSavingAndLoading()
+        .defaultValue("iron_ore", "gold_ore", "copper_ore", "raw_iron", "raw_copper", "raw_gold")
         .build()
     );
 
@@ -109,7 +105,7 @@ public class AutoSmelter extends Module {
         for (int i = 3; i < c.slots.size(); i++) {
             ItemStack item = c.slots.get(i).getItem();
             if (!((IAbstractFurnaceMenu) c).meteor$canSmelt(item)) continue;
-            if (!smeltableItems.get().contains(item.getItem())) continue;
+            if (!TypeMatch.isIn(smeltableItems.get(), item.getItem())) continue;
             if (!smeltableItemFilter(item.getItem())) continue;
 
             slot = i;
@@ -137,7 +133,7 @@ public class AutoSmelter extends Module {
         int slot = -1;
         for (int i = 3; i < c.slots.size(); i++) {
             ItemStack item = c.slots.get(i).getItem();
-            if (!fuelItems.get().contains(item.getItem())) continue;
+            if (!TypeMatch.isIn(fuelItems.get(), item.getItem())) continue;
             if (!fuelItemFilter(item.getItem())) continue;
 
             slot = i;

@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.render;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.CameraUtils;
 
 import meteordevelopment.meteorclient.mc.EntityTypes;
@@ -64,10 +65,10 @@ public class Nametags extends Module {
 
     // General
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Select entities to draw nametags on.")
-        .defaultValue(EntityTypes.PLAYER, EntityTypes.ITEM)
+        .defaultValue("player", "item")
         .build()
     );
 
@@ -341,7 +342,7 @@ public class Nametags extends Module {
 
         for (Entity entity : mc.level.entitiesForRendering()) {
             EntityType<?> type = entity.getType();
-            if (!entities.get().contains(type)) continue;
+            if (!TypeMatch.isIn(entities.get(), type)) continue;
 
             if (type == EntityTypes.PLAYER) {
                 if ((ignoreSelf.get() || (freecamNotActive && notThirdPerson)) && entity == mc.player) continue;
@@ -753,6 +754,6 @@ public class Nametags extends Module {
     }
 
     public boolean playerNametags() {
-        return isActive() && entities.get().contains(EntityTypes.PLAYER);
+        return isActive() && TypeMatch.containsId(entities.get(), "player");
     }
 }

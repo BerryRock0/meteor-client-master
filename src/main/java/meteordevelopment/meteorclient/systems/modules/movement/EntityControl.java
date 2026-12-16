@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.movement;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.events.entity.EntityMoveEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -43,11 +44,10 @@ public class EntityControl extends Module {
         )
         .toList();
 
-    private final Setting<Set<EntityType<?>>> entities = sgControl.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgControl.add(new StringListSetting.Builder()
         .name("entities")
         .description("Target entities.")
-        .filter(entityType -> EntityUtils.isRideable(entityType) && entityType != EntityTypes.MINECART && entityType != EntityTypes.LLAMA && entityType != EntityTypes.TRADER_LLAMA)
-        .defaultValue(list.toArray(EntityType[]::new))
+        .defaultValue(TypeMatch.ids(list))
         .build()
     );
 
@@ -186,7 +186,7 @@ public class EntityControl extends Module {
     @EventHandler
     private void onEntityMove(EntityMoveEvent event) {
         Entity entity = event.entity;
-        if (event.entity.getControllingPassenger() != mc.player || !entities.get().contains(entity.getType())) return;
+        if (event.entity.getControllingPassenger() != mc.player || !TypeMatch.isIn(entities.get(), entity.getType())) return;
 
         double velX = entity.getDeltaMovement().x;
         double velY = entity.getDeltaMovement().y;
@@ -247,6 +247,6 @@ public class EntityControl extends Module {
 
     public boolean cancelJump() {
         if (!(mc.player.getVehicle() instanceof PlayerRideableJumping)) return false;
-        return isActive() && entities.get().contains(mc.player.getVehicle().getType()) && flight.get();
+        return isActive() && TypeMatch.isIn(entities.get(), mc.player.getVehicle().getType()) && flight.get();
     }
 }

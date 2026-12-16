@@ -5,11 +5,12 @@
 
 package meteordevelopment.meteorclient.systems.modules.player;
 
+import meteordevelopment.meteorclient.settings.StringListSetting;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.InventoryUtils;
 
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.BoolSetting;
-import meteordevelopment.meteorclient.settings.ItemListSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Categories;
@@ -17,7 +18,6 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -27,11 +27,9 @@ import java.util.List;
 public class AutoMend extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
-    private final Setting<List<Item>> blacklist = sgGeneral.add(new ItemListSetting.Builder()
+    private final Setting<List<String>> blacklist = sgGeneral.add(new StringListSetting.Builder()
         .name("blacklist")
         .description("Item blacklist.")
-        .filter(item -> item.components().get(DataComponents.DAMAGE) != null)
-        .bypassFilterWhenSavingAndLoading()                                                        
         .build()
     );
 
@@ -98,7 +96,7 @@ public class AutoMend extends Module {
     private int getSlot() {
         for (int i = 0; i < InventoryUtils.getNonEquipmentItems(mc.player.getInventory()).size(); i++) {
             ItemStack itemStack = mc.player.getInventory().getItem(i);
-            if (blacklist.get().contains(itemStack.getItem())) continue;
+            if (TypeMatch.isIn(blacklist.get(), itemStack.getItem())) continue;
 
             if (Utils.hasEnchantments(itemStack, Enchantments.MENDING) && itemStack.getDamageValue() > 0) {
                 return i;

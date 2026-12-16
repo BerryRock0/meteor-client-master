@@ -5,6 +5,8 @@
 
 package meteordevelopment.meteorclient.systems.modules.combat;
 
+import java.util.List;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -29,7 +31,6 @@ import net.minecraft.util.CommonColors;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
-import meteordevelopment.meteorclient.mc.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Set;
@@ -99,10 +100,10 @@ public class AutoLog extends Module {
 
     // Entities
 
-    private final Setting<Set<EntityType<?>>> entities = sgEntities.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgEntities.add(new StringListSetting.Builder()
         .name("entities")
         .description("Disconnects when a specified entity is present within a specified range.")
-        .defaultValue(EntityTypes.END_CRYSTAL)
+        .defaultValue("end_crystal")
         .build()
     );
 
@@ -222,7 +223,7 @@ public class AutoLog extends Module {
 
             // Iterate through all entities in the world and count the ones that match the selected types and are within range
             for (Entity entity : mc.level.entitiesForRendering()) {
-                if (PlayerUtils.isWithin(entity, range.get()) && entities.get().contains(entity.getType())) {
+                if (PlayerUtils.isWithin(entity, range.get()) && TypeMatch.isIn(entities.get(), entity.getType())) {
                     totalEntities++;
                     if (!useTotalCount.get()) {
                         entityCounts.put(entity.getType(), entityCounts.getOrDefault(entity.getType(), 0) + 1);

@@ -7,13 +7,13 @@ import java.util.Objects;
 import java.util.UUID;
 
 import meteordevelopment.meteorclient.settings.*;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
 import meteordevelopment.meteorclient.systems.modules.player.Clones;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.item.Item;
 
 public class SlotColor implements ISerializable<SlotColor>
 {
@@ -21,9 +21,9 @@ public class SlotColor implements ISerializable<SlotColor>
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     
     // General
-    public final Setting<List<Item>> items = sgGeneral.add(new ItemListSetting.Builder()
+    public final Setting<List<String>> items = sgGeneral.add(new StringListSetting.Builder()
         .name("items")
-        .description("Items to highlight.")
+        .description("Item identifiers to highlight.")
         .build()
     );
 

@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.render;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.mc.Vanilla;
 
 import meteordevelopment.meteorclient.events.render.RenderBlockEntityEvent;
@@ -24,7 +25,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 
 import java.util.List;
-import java.util.Set;
 
 public class NoRender extends Module {
     private final SettingGroup sgOverlay = settings.createGroup("Overlay");
@@ -320,7 +320,7 @@ public class NoRender extends Module {
 
     // Entity
 
-    private final Setting<Set<EntityType<?>>> entities = sgEntity.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgEntity.add(new StringListSetting.Builder()
         .name("entities")
         .description("Disables rendering of selected entities.")
         .build()
@@ -572,11 +572,11 @@ public class NoRender extends Module {
     // Entity
 
     public boolean noEntity(Entity entity) {
-        return isActive() && entities.get().contains(entity.getType());
+        return isActive() && TypeMatch.isIn(entities.get(), entity.getType());
     }
 
     public boolean noEntity(EntityType<?> entity) {
-        return isActive() && entities.get().contains(entity);
+        return isActive() && TypeMatch.isIn(entities.get(), entity);
     }
 
     public boolean getDropSpawnPacket() {

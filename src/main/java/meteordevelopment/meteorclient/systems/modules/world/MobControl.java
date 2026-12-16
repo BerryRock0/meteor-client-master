@@ -5,10 +5,12 @@
 
 package meteordevelopment.meteorclient.systems.modules.world;
 
-import meteordevelopment.meteorclient.mc.Vanilla;
+import java.util.Arrays;
+import java.util.List;
+import meteordevelopment.meteorclient.settings.StringListSetting;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.settings.BoolSetting;
-import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.Vector3dSetting;
@@ -25,7 +27,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import org.joml.Vector3d;
 
-import java.util.Set;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
@@ -53,10 +54,10 @@ public class MobControl extends Module {
     private final SettingGroup sgClient = settings.createGroup("Client Side");
     private final SettingGroup sgServer = settings.createGroup("Server Side");
 
-    private final Setting<Set<EntityType<?>>> entities = sgMobs.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgMobs.add(new StringListSetting.Builder()
         .name("entities")
         .description("The mob types that are controlled.")
-        .defaultValue(monsters())
+        .defaultValue(TypeMatch.ids(Arrays.asList(monsters())))
         .build()
     );
 
@@ -132,7 +133,7 @@ public class MobControl extends Module {
     public boolean isControlled(Entity entity) {
         if (!isActive() || entity == null || entity == mc.player) return false;
 
-        return entities.get().contains(entity.getType());
+        return TypeMatch.isIn(entities.get(), entity.getType());
     }
 
     /** Whether the mobs should stop acting on the client. */

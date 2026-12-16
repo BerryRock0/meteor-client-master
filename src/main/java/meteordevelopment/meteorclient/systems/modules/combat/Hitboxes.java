@@ -5,25 +5,20 @@
 
 package meteordevelopment.meteorclient.systems.modules.combat;
 
+import java.util.List;
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import meteordevelopment.meteorclient.settings.*;
-import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.utils.player.InvUtils;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.AABB;
 
 import org.joml.Vector3d;
-import java.util.Set;
 
 public class Hitboxes extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
-    private final Setting<Set<EntityType<?>>> entities = sgGeneral.add(new EntityTypeListSetting.Builder()
+    private final Setting<List<String>> entities = sgGeneral.add(new StringListSetting.Builder()
         .name("entities")
         .description("Which entities to target.")
         .build()
@@ -58,7 +53,7 @@ public class Hitboxes extends Module {
 
     public double getEntityValue(Entity entity)
     {
-        if (isActive() && entities.get().contains(entity.getType()))
+        if (isActive() && TypeMatch.isIn(entities.get(), entity.getType()))
 			return value.get();
 
         return 0;

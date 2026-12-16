@@ -1,13 +1,11 @@
 package meteordevelopment.meteorclient.systems.modules.world;
 
+import meteordevelopment.meteorclient.utils.entity.TypeMatch;
 import org.joml.Vector3d;
 import java.util.List;
-import java.util.Set;
 
-import org.apache.commons.lang3.StringUtils;
 
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.settings.Setting;
@@ -15,9 +13,6 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 
-import meteordevelopment.orbit.EventHandler;
-import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 
 public class Telekinesis extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -49,7 +44,7 @@ public class Telekinesis extends Module {
         .build()
     );
 
-   public final Setting<Set<EntityType<?>>> entities = sgBounds.add(new EntityTypeListSetting.Builder()
+   public final Setting<List<String>> entities = sgBounds.add(new StringListSetting.Builder()
         .name("entities")
         .description("Select specific entities.")
         .build()
@@ -110,7 +105,7 @@ public class Telekinesis extends Module {
         if (uuids.get().contains(entity.getUUID().toString()))
             return uuidlist.get();
         
-        if (entities.get().contains(entity.getType()))
+        if (TypeMatch.isIn(entities.get(), entity.getType()))
             return entitylist.get();
         
         return cases.get();
