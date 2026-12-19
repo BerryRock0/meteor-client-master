@@ -19,7 +19,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import static net.minecraft.commands.SharedSuggestionProvider.suggest;
 
 public class FriendArgumentType implements ArgumentType<String> {
     private static final FriendArgumentType INSTANCE = new FriendArgumentType();
@@ -43,7 +42,7 @@ public class FriendArgumentType implements ArgumentType<String> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return suggest(Streams.stream(Friends.get()).map(Friend::getName), builder);
+        return meteordevelopment.meteorclient.mc.SuggestionUtils.suggest(Streams.stream(Friends.get()).map(Friend::getName), builder);
     }
 
     @Override

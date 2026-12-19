@@ -18,7 +18,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import static net.minecraft.commands.SharedSuggestionProvider.suggest;
 
 public class CloneArgumentType implements ArgumentType<String> {
     private static final CloneArgumentType INSTANCE = new CloneArgumentType();
@@ -42,7 +41,7 @@ public class CloneArgumentType implements ArgumentType<String> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return suggest(CloneManager.stream().map(clone -> clone.getName().getString()), builder);
+        return meteordevelopment.meteorclient.mc.SuggestionUtils.suggest(CloneManager.stream().map(clone -> clone.getName().getString()), builder);
     }
 
     @Override

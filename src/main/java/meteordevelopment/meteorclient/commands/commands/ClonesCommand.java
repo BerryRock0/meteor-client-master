@@ -13,7 +13,6 @@ import meteordevelopment.meteorclient.systems.templates.clones.CloneUnit;
 import meteordevelopment.meteorclient.utils.entity.clone.CloneEntity;
 import meteordevelopment.meteorclient.utils.entity.clone.CloneManager;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class ClonesCommand extends Command {
     public ClonesCommand() {
@@ -21,7 +20,7 @@ public class ClonesCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<Object> builder) {
         builder.then(literal("add")
             .executes(_ -> {
                 CloneManager.add();

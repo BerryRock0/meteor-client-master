@@ -13,7 +13,6 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.Settings;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.NonNull;
 

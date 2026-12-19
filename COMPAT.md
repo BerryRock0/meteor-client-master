@@ -50,10 +50,9 @@ plain library type. The `checkCompatLayer` Gradle task enforces this across all 
 ```
 
 Currently registered: **1.14.4** through **26.4**. Every stable Minecraft release distributed by
-Fabric in that span has a descriptor in `gradle/mc-versions/`, plus the development snapshot
-**26.4-snapshot-4**. The build, the CI workflow and `scripts/build-all-versions.sh` discover the
-versions from that directory, so adding a version there is all it takes to support it — see
-*Adding a new Minecraft version* below.
+Fabric in that span has a descriptor in `gradle/mc-versions/`. The build, the CI workflow and
+`scripts/build-all-versions.sh` discover the versions from that directory, so adding a version
+there is all it takes to support it — see *Adding a new Minecraft version* below.
 
 Selecting an unknown version fails fast with the list of registered versions.
 
@@ -315,6 +314,9 @@ modelled per version rather than by hand:
   Obfuscated 1.x jars keep remapping enabled and get explicit Mojang mappings; their Minecraft
   manifests also omit libraries that 26.x bundles, so slf4j, Mixin, MixinExtras, JSpecify and JOML
   are added as compile-only dependencies for those versions.
+* **Loom must understand Mojang's suffixed LWJGL versions.** The 26.4 manifest declares
+  `org.lwjgl:lwjgl:3.4.3-mojang`; Loom 1.17 parsed `3-mojang` as an integer and failed during
+  Minecraft setup. The build pins Loom 1.20.1 and Gradle 9.9.4 (the minimum Loom 1.20 accepts).
 
 
 ## Migrating existing code
@@ -371,11 +373,10 @@ timeout 420 ./gradlew compileJava -PminecraftVersion=26.4 -PjavacMaxErrs=2000 --
 ### Current verification status
 
 - The full `build` task is green for every registered descriptor: `1.14.4`–`1.21.11` and
-  `26.1`–`26.4` (the `26.4` descriptor uses the local `26.4-snapshot-4` jar until a stable
-  release is available). Run `scripts/build-all-versions.sh` to reproduce the sweep.
+  `26.1`–`26.4`. Run `scripts/build-all-versions.sh` to reproduce the sweep.
 - `checkCompatLayer` passes across all 46 registered source roots.
-- Mixin target audit passes for `26.4-snapshot-4` (248 injected methods, 92 invoke targets,
-  306 handlers checked).
+- Mixin target audit passes for `26.4` (re-run `scripts/audit-mixin-targets.py 26.4` after
+  descriptor/target changes).
 - `processResources` converts checked-in `classTweaker`/access-widener files to the named
   namespace for 1.x builds so `remapJar` can remap them; 26.x keeps the original official file.
 - Runtime behaviour in a running game has not been verified for every version.

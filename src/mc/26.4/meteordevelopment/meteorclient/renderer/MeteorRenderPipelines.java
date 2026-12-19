@@ -12,12 +12,14 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.apache.commons.io.IOUtils;
 
@@ -224,7 +226,8 @@ public abstract class MeteorRenderPipelines {
         // frame does not pay for it, but never let a failed warm-up break the resource reload.
         for (RenderPipeline pipeline : PIPELINES) {
             try {
-                RenderSystem.getCompiledPipeline(pipeline);
+                RenderPassLayout layout = pipeline.wantsDepthTexture() ? RenderPassLayouts.COLOR_DEPTH : RenderPassLayouts.COLOR_ONLY;
+                RenderSystem.getCompiledPipeline(pipeline, layout.subpass(0));
             } catch (Throwable t) {
                 MeteorClient.LOG.error("Failed to precompile pipeline {}", pipeline.getLocation(), t);
             }

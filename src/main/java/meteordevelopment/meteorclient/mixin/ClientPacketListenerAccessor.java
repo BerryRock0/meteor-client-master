@@ -5,7 +5,6 @@
 
 package meteordevelopment.meteorclient.mixin;
 
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.LastSeenMessagesTracker;
 import net.minecraft.network.chat.SignedMessageChain;
