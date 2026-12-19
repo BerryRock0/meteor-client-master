@@ -62,6 +62,13 @@ repositories {
         name = "jitpack"
         url = uri("https://jitpack.io")
     }
+    // GitHub-hosted runners sometimes get HTTP 429 from Maven Central. A Google-hosted
+    // mirror serves the same artifacts and keeps the build from disabling MavenRepo after
+    // one rate-limited request; Maven Central remains as a fallback.
+    maven {
+        name = "mavenCentralMirror"
+        url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+    }
     mavenCentral()
 
     exclusiveContent {
