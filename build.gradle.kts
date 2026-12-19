@@ -214,6 +214,46 @@ val legacySourceDir = if (legacySourceCommit != null) {
                 file.writeText(file.readText().replace("RenderLayer.OutlineMode.IS_OUTLINE", "true"))
             }
         }
+
+        // The 1.14.4 snapshot predates a few APIs that only exist in later 1.14 patches.
+        // Keep using its sources for the earlier patches by rewriting those call sites.
+        if (mcVersion in setOf("1.14", "1.14.1", "1.14.2", "1.14.3")) {
+            File(pkgDir, "utils/PacketUtils.java").let { file ->
+                if (file.isFile) {
+                    file.writeText(file.readText().replace(Regex(".*PlayerActionResponseS2CPacket.*\\n"), ""))
+                }
+            }
+            File(pkgDir, "modules/render/HoleESP.java").let { file ->
+                if (file.isFile) {
+                    val chained = Regex("(?m)^(\\s*)blockPos\\.setX\\(blockPos\\.getX\\(\\) \\+ x\\);\\n\\s*blockPos\\.setY\\(blockPos\\.getY\\(\\) \\+ y\\);\\n\\s*blockPos\\.setZ\\(blockPos\\.getZ\\(\\) \\+ z\\);")
+                    file.writeText(file.readText().replace(chained) { match ->
+                        "${match.groupValues[1]}blockPos.set(blockPos.getX() + x, blockPos.getY() + y, blockPos.getZ() + z);"
+                    })
+                }
+            }
+            File(pkgDir, "modules/movement/Scaffold.java").let { file ->
+                if (file.isFile) {
+                    file.writeText(file.readText()
+                        .replace("blockPos.setX(blockPos.getX() + x);", "blockPos.set(blockPos.getX() + x, blockPos.getY(), blockPos.getZ());")
+                        .replace("blockPos.setY(blockPos.getY() + y);", "blockPos.set(blockPos.getX(), blockPos.getY() + y, blockPos.getZ());")
+                        .replace("blockPos.setZ(blockPos.getZ() + z);", "blockPos.set(blockPos.getX(), blockPos.getY(), blockPos.getZ() + z);"))
+                }
+            }
+            File(pkgDir, "modules/movement/Jesus.java").let { file ->
+                if (file.isFile) {
+                    file.writeText(file.readText()
+                        .replace("mc.getNetworkHandler().getConnection().send(newPacket);", "mc.getNetworkHandler().sendPacket(newPacket);")
+                        .replace(".method_20812(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0))",
+                            ".getCollisions(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0), java.util.Collections.emptySet())"))
+                }
+            }
+            File(pkgDir, "modules/movement/Parkour.java").let { file ->
+                if (file.isFile) {
+                    file.writeText(file.readText().replace("mc.world.method_20812(mc.player, adjustedBox);",
+                        "mc.world.getCollisions(mc.player, adjustedBox, java.util.Collections.emptySet());"))
+                }
+            }
+        }
         legacyJava.walkTopDown().filter { it.isFile && it.name == "TopBarType.java" }.forEach { file ->
             file.writeText(file.readText().replace(Regex(".*TopBarBaritone.*\n"), ""))
         }

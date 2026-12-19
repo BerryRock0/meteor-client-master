@@ -49,7 +49,7 @@ plain library type. The `checkCompatLayer` Gradle task enforces this across all 
 ./scripts/build-all-versions.sh          # one jar per registered version
 ```
 
-Currently registered: **1.14.4** through **26.4**. Every stable Minecraft release distributed by
+Currently registered: **1.14** through **26.4**. Every stable Minecraft release distributed by
 Fabric in that span has a descriptor in `gradle/mc-versions/`. The build, the CI workflow and
 `scripts/build-all-versions.sh` discover the versions from that directory, so adding a version
 there is all it takes to support it — see *Adding a new Minecraft version* below.
@@ -158,6 +158,12 @@ adds compile-only stubs from `scripts/legacy-stubs/` for Baritone, the old Fabri
 and similar compile-time-only dependencies. Those stubs are never bundled into the jar; they
 only keep the original modules compilable. After changing the extraction rules, delete
 `build/legacy-sources/*` to force a fresh snapshot.
+
+Minecraft 1.14–1.14.3 reuse the 1.14.4 snapshot. The extraction rewrites the few 1.14.4-only
+calls (`PlayerActionResponseS2CPacket`, `BlockPos.Mutable.setX/setY/setZ`,
+`ClientPlayNetworkHandler.getConnection()` and collision queries). Their descriptors pin
+`legacy-mappings=1.14.4+build.18` because the newer TinyRemapper in Loom 1.20 rejects duplicate
+class names in the native 1.14.x Yarn mappings, while the 1.14.4 mappings remap those jars cleanly.
 
 ## How the implementation is selected
 
@@ -372,9 +378,9 @@ timeout 420 ./gradlew compileJava -PminecraftVersion=26.4 -PjavacMaxErrs=2000 --
 
 ### Current verification status
 
-- The full `build` task is green for every registered descriptor: `1.14.4`–`1.21.11` and
+- The full `build` task is green for every registered descriptor: `1.14`–`1.21.11` and
   `26.1`–`26.4`. Run `scripts/build-all-versions.sh` to reproduce the sweep.
-- `checkCompatLayer` passes across all 46 registered source roots.
+- `checkCompatLayer` passes across all registered source roots.
 - Mixin target audit passes for `26.4` (re-run `scripts/audit-mixin-targets.py 26.4` after
   descriptor/target changes).
 - `processResources` converts checked-in `classTweaker`/access-widener files to the named
