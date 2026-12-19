@@ -159,9 +159,11 @@ and similar compile-time-only dependencies. Those stubs are never bundled into t
 only keep the original modules compilable. After changing the extraction rules, delete
 `build/legacy-sources/*` to force a fresh snapshot.
 
-Minecraft 1.14–1.14.3 reuse the 1.14.4 snapshot. The extraction rewrites the few 1.14.4-only
-calls (`PlayerActionResponseS2CPacket`, `BlockPos.Mutable.setX/setY/setZ`,
-`ClientPlayNetworkHandler.getConnection()` and collision queries). Their descriptors pin
+Minecraft 1.14–1.14.3 reuse the 1.14.4 snapshot, with version-specific overrides in
+`src/mc/1.14/`–`src/mc/1.14.3/` for the few 1.14.4-only calls (`PlayerActionResponseS2CPacket`,
+`BlockPos.Mutable.setX/setY/setZ`, `ClientPlayNetworkHandler.getConnection()` and collision
+queries). Their descriptors set `version-sources=true`, so the extraction drops the matching
+snapshot files and compiles the `src/mc` copies instead. They also pin
 `legacy-mappings=1.14.4+build.18` because the newer TinyRemapper in Loom 1.20 rejects duplicate
 class names in the native 1.14.x Yarn mappings, while the 1.14.4 mappings remap those jars cleanly.
 

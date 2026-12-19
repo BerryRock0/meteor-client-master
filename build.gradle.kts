@@ -214,46 +214,6 @@ val legacySourceDir = if (legacySourceCommit != null) {
                 file.writeText(file.readText().replace("RenderLayer.OutlineMode.IS_OUTLINE", "true"))
             }
         }
-
-        // The 1.14.4 snapshot predates a few APIs that only exist in later 1.14 patches.
-        // Keep using its sources for the earlier patches by rewriting those call sites.
-        if (mcVersion in setOf("1.14", "1.14.1", "1.14.2", "1.14.3")) {
-            File(pkgDir, "utils/PacketUtils.java").let { file ->
-                if (file.isFile) {
-                    file.writeText(file.readText().replace(Regex(".*PlayerActionResponseS2CPacket.*\\n"), ""))
-                }
-            }
-            File(pkgDir, "modules/render/HoleESP.java").let { file ->
-                if (file.isFile) {
-                    val chained = Regex("(?m)^(\\s*)blockPos\\.setX\\(blockPos\\.getX\\(\\) \\+ x\\);\\n\\s*blockPos\\.setY\\(blockPos\\.getY\\(\\) \\+ y\\);\\n\\s*blockPos\\.setZ\\(blockPos\\.getZ\\(\\) \\+ z\\);")
-                    file.writeText(file.readText().replace(chained) { match ->
-                        "${match.groupValues[1]}blockPos.set(blockPos.getX() + x, blockPos.getY() + y, blockPos.getZ() + z);"
-                    })
-                }
-            }
-            File(pkgDir, "modules/movement/Scaffold.java").let { file ->
-                if (file.isFile) {
-                    file.writeText(file.readText()
-                        .replace("blockPos.setX(blockPos.getX() + x);", "blockPos.set(blockPos.getX() + x, blockPos.getY(), blockPos.getZ());")
-                        .replace("blockPos.setY(blockPos.getY() + y);", "blockPos.set(blockPos.getX(), blockPos.getY() + y, blockPos.getZ());")
-                        .replace("blockPos.setZ(blockPos.getZ() + z);", "blockPos.set(blockPos.getX(), blockPos.getY(), blockPos.getZ() + z);"))
-                }
-            }
-            File(pkgDir, "modules/movement/Jesus.java").let { file ->
-                if (file.isFile) {
-                    file.writeText(file.readText()
-                        .replace("mc.getNetworkHandler().getConnection().send(newPacket);", "mc.getNetworkHandler().sendPacket(newPacket);")
-                        .replace(".method_20812(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0))",
-                            ".getCollisions(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0), java.util.Collections.emptySet())"))
-                }
-            }
-            File(pkgDir, "modules/movement/Parkour.java").let { file ->
-                if (file.isFile) {
-                    file.writeText(file.readText().replace("mc.world.method_20812(mc.player, adjustedBox);",
-                        "mc.world.getCollisions(mc.player, adjustedBox, java.util.Collections.emptySet());"))
-                }
-            }
-        }
         legacyJava.walkTopDown().filter { it.isFile && it.name == "TopBarType.java" }.forEach { file ->
             file.writeText(file.readText().replace(Regex(".*TopBarBaritone.*\n"), ""))
         }
@@ -286,6 +246,15 @@ val legacySourceDir = if (legacySourceCommit != null) {
                 "        public IExtensionRegistry getExtensions() {\n            return delegate.getExtensions();\n        }\n\n" +
                 "        @Override\n        public boolean couldTransformClass(MixinEnvironment environment, String className) { return false; }\n"))
         }
+        // Version-specific overrides in src/mc/<version> replace the matching snapshot files.
+        if (mcProperties.getProperty("version-sources") == "true") {
+            val overrides = File(rootDir, "src/mc/$mcVersion")
+            overrides.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { override ->
+                val original = File(legacyJava, override.relativeTo(overrides).path)
+                if (original.isFile) original.delete()
+            }
+        }
+
         val mixinJson = File(dir, "src/main/resources/meteor-client.mixins.json")
         if (mixinJson.isFile && optionalMixins.isNotEmpty()) {
             val filtered = mixinJson.readLines().filterNot { line ->
@@ -312,6 +281,7 @@ val launcher = sourceSets.create("launcher") {
 sourceSets.named("main") {
     if (legacySourceDir != null) {
         java.setSrcDirs(listOf(File(legacySourceDir, "src/main/java")))
+        if (mcProperties.getProperty("version-sources") == "true") java.srcDir("src/mc/$mcVersion")
         resources.setSrcDirs(listOf(File(legacySourceDir, "src/main/resources")))
     } else {
         java.srcDir("src/mc/$mcVersion")
