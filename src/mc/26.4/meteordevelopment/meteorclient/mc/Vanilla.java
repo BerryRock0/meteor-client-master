@@ -317,7 +317,7 @@ public final class Vanilla {
                                net.minecraft.client.gui.Font font,
                                java.util.List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> components,
                                int x, int y, net.minecraft.world.item.ItemStack stack) {
-        graphics.tooltip(font, components, x, y, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, stack.get(net.minecraft.core.component.DataComponents.TOOLTIP_STYLE), false);
+        graphics.tooltip(font, components, x, y, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, stack.get(net.minecraft.core.component.DataComponents.TOOLTIP_STYLE), 0);
     }
 
 
@@ -336,7 +336,7 @@ public final class Vanilla {
         boolean isClientSide,
         int seaLevel
     ) {
-        return new net.minecraft.client.multiplayer.ClientLevel(listener, data, dimension, dimensionType, x, z, extractor, isClientSide, seaLevel);
+        return new net.minecraft.client.multiplayer.ClientLevel(listener, data, dimension, dimensionType, x, z, extractor, seaLevel);
     }
 
 
@@ -347,7 +347,17 @@ public final class Vanilla {
     }
 
     public static void registerTexture(net.minecraft.resources.Identifier id, meteordevelopment.meteorclient.renderer.McTexture texture) {
-        mc.getTextureManager().register(id, (net.minecraft.client.renderer.texture.TextureResources) texture.handle());
+        mc.getTextureManager().registerProvider(id, new net.minecraft.client.renderer.texture.ExternalTextureProvider((net.minecraft.client.renderer.texture.TextureResources) texture.handle()));
+    }
+
+    public static double rawMouseX() {
+        Window window = mc.getWindow();
+        return mc.mouseHandler.getScaledXPos(window) * window.getScreenWidth() / window.getGuiScaledWidth();
+    }
+
+    public static double rawMouseY() {
+        Window window = mc.getWindow();
+        return mc.mouseHandler.getScaledYPos(window) * window.getScreenHeight() / window.getGuiScaledHeight();
     }
 
     public static void renderTexture(meteordevelopment.meteorclient.renderer.Renderer2D renderer, meteordevelopment.meteorclient.renderer.McTexture texture) {
@@ -498,7 +508,11 @@ public final class Vanilla {
     // Authentication (authlib 10)
 
     public static Object createAuthService() {
-        return com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false);
+        return com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false, clientVersion());
+    }
+
+    private static String clientVersion() {
+        return net.minecraft.SharedConstants.getCurrentVersion().id();
     }
 
     public static void applyLoginEnvironment(Object authService) {
@@ -520,7 +534,7 @@ public final class Vanilla {
         mca.meteor$setUser(session);
 
         com.mojang.authlib.services.MinecraftServicesDiscoveryService service =
-            com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false);
+            com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false, clientVersion());
 
         com.mojang.authlib.minecraft.UserApiService apiService = service.createUserApiService(session.getAccessToken());
         com.mojang.authlib.services.FriendsService friendsService = service.createFriendsService(session.getAccessToken());
@@ -539,7 +553,7 @@ public final class Vanilla {
     }
 
     public static Object createAlteningService(Object environment) {
-        return com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false, (com.mojang.authlib.Environment) environment);
+        return com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false, (com.mojang.authlib.Environment) environment, clientVersion());
     }
 
     public static String alteningAuthUrl(Object environment) {
@@ -1310,23 +1324,21 @@ public final class Vanilla {
         return java.util.List.of(text);
     }
 
-    @SuppressWarnings("unchecked")
-    public static com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.SharedSuggestionProvider> commandRoot(
-        Object packet, net.minecraft.commands.CommandBuildContext context
+    public static com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.suggestions.SuggestionContext> commandRoot(
+        Object packet
     ) {
-        for (java.lang.reflect.Method m : packet.getClass().getMethods()) {
-            if (!m.getName().equals("getRoot")) continue;
-            try {
-                if (m.getParameterCount() == 1) {
-                    return (com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.SharedSuggestionProvider>) m.invoke(packet, context);
-                }
-                if (m.getParameterCount() == 2) {
-                    return (com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.SharedSuggestionProvider>) m.invoke(packet, context, null);
-                }
-            } catch (ReflectiveOperationException ignored) {
-            }
+        try {
+            net.minecraft.commands.SuggestionBox box =
+                net.minecraft.commands.SuggestionBox.fromPacket((net.minecraft.network.protocol.game.ClientboundCommandsPacket) packet);
+            java.lang.reflect.Field dispatcherField = net.minecraft.commands.CommandBox.class.getDeclaredField("dispatcher");
+            dispatcherField.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.suggestions.SuggestionContext> dispatcher =
+                (com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.suggestions.SuggestionContext>) dispatcherField.get(box);
+            return dispatcher.getRoot();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to read the client command dispatcher", e);
         }
-        throw new IllegalStateException("ClientboundCommandsPacket has no getRoot()");
     }
 
     public static java.util.List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> tooltipComponents(

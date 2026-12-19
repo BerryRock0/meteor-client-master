@@ -5,11 +5,11 @@ This directory holds the Minecraft 26.4 variant of the version-specific sources.
 ## Status
 
 `./gradlew build -PminecraftVersion=26.4` **succeeds** and produces
-`build/libs/meteor-client-26.4-snapshot-4-local.jar`. `checkCompatLayer` and
+`build/libs/meteor-client-26.4-local.jar`. `checkCompatLayer` and
 `validateAccessWidener` pass.
 
-26.4 is still a development snapshot, so the Minecraft coordinate points at
-`26.4-snapshot-4` — the newest snapshot Fabric API covers (`0.164.0+26.4`).
+26.4 is a release, so the Minecraft coordinate is `26.4` and the Fabric API
+version is `0.169.4+26.4`.
 
 ### Error history
 

@@ -26,6 +26,7 @@ import meteordevelopment.meteorclient.utils.render.postprocess.PostProcessShader
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
@@ -129,10 +130,9 @@ public abstract class LevelRendererMixin implements ILevelRenderer {
             try (var frame = renderDispatcher.prepareFrame(outlineRenderCommandQueue);
                  var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                      () -> "Meteor Entity Outline",
+                     RenderPassLayouts.COLOR_ONLY,
                      shader.framebuffer.getColorTextureView(),
-                     java.util.Optional.<org.joml.Vector4fc>of(new Vector4f(0F, 0F, 0F, 0F)),
-                     null,
-                     java.util.OptionalDouble.empty()
+                     java.util.Optional.<org.joml.Vector4fc>of(new Vector4f(0F, 0F, 0F, 0F))
                  )) {
                 RenderSystem.bindDefaultUniforms(pass);
                 frame.executeOutline(pass);

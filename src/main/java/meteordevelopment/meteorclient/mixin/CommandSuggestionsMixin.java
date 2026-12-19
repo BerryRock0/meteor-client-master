@@ -13,7 +13,6 @@ import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.systems.config.Config;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,7 +28,7 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 @Mixin(CommandSuggestions.class)
 public abstract class CommandSuggestionsMixin {
     @Shadow
-    private @Nullable ParseResults<ClientSuggestionProvider> currentParse;
+    private @Nullable ParseResults<Object> currentParse;
 
     @Shadow
     @Final
@@ -45,7 +44,7 @@ public abstract class CommandSuggestionsMixin {
     private @Nullable CompletableFuture<Suggestions> pendingSuggestions;
 
     @Shadow
-    protected abstract void updateUsageInfo(ParseResults<ClientSuggestionProvider> currentParse, Suggestions suggestions);
+    protected abstract void updateUsageInfo(ParseResults<Object> currentParse, Suggestions suggestions);
 
     @Inject(method = "updateCommandInfo",
         at = @At(value = "INVOKE", target = "Lcom/mojang/brigadier/StringReader;canRead()Z", remap = false),

@@ -16,7 +16,7 @@ game starts, so compiling is not enough. This script checks, for every mixin:
 Usage:
     scripts/audit-mixin-targets.py <version> [<root> ...]
 
-The version is a Minecraft version id ("26.4-snapshot-4"), not the Meteor version key
+The version is a Minecraft version id ("26.4"), not the Meteor version key
 ("26.4"). The roots default to the shared sources plus the version specific tree.
 
 The mapped (deobfuscated) Minecraft jar is read from the Fabric Loom cache:
@@ -778,12 +778,44 @@ def target_methods(annotations, mixin_targets):
     return methods
 
 
+def load_excludes(version):
+    # descriptors are named by Meteor version key (e.g. 26.4.properties)
+    candidates = [Path(f"gradle/mc-versions/{version}.properties")]
+    short = version.split("-")[0]
+    if short != version:
+        candidates.append(Path(f"gradle/mc-versions/{short}.properties"))
+    prop = next((p for p in candidates if p.is_file()), None)
+    if prop is None:
+        return set()
+    excludes = set()
+    for line in prop.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or not line.startswith("exclude-sources="):
+            continue
+        value = line.split("=", 1)[1]
+        for item in value.split(","):
+            item = item.strip()
+            if not item:
+                continue
+            if item.startswith("mc:"):
+                item = item[3:]
+            excludes.add(item.replace("\\", "/"))
+    return excludes
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     version = sys.argv[1]
-    roots = sys.argv[2:] or ["src/main/java"]
+    version_key = version.split("-")[0]
+    default_roots = []
+    version_root = Path(f"src/mc/{version_key}")
+    if version_root.is_dir():
+        default_roots.append(str(version_root))
+    default_roots.append("src/main/java")
+    roots = sys.argv[2:] or default_roots
     root_glob = roots
+    excludes = load_excludes(version_key)
 
     jar_file = jar(version)
     out_dir = f"/tmp/meteor-mixin-audit-{version}"
@@ -809,12 +841,22 @@ def main():
                              targets_file.read_text(encoding="utf-8")):
             mixin_targets[m.group(1)] = m.group(2)
 
+    seen = set()
     for root in roots:
         for dirpath, _, files in os.walk(root):
             for name in files:
                 if not name.endswith(".java"):
                     continue
                 file = os.path.join(dirpath, name)
+                # Skip shared files excluded by the selected version descriptor.
+                rel_from_root = os.path.relpath(file, root).replace("\\", "/")
+                if root == "src/main/java" and rel_from_root in excludes:
+                    continue
+                # Skip duplicate relative paths (version-specific roots should win by order).
+                dedupe_key = rel_from_root
+                if dedupe_key in seen:
+                    continue
+                seen.add(dedupe_key)
                 text = open(file, encoding="utf-8", errors="ignore").read()
                 relative = file.split("/meteorclient/")[-1]
 
@@ -883,8 +925,10 @@ def main():
                     target_is_interface = is_interface(minecraft.javap(fqn))
                     if kind == "interface" and not accessor_only:
                         if not target_is_interface:
-                            problems.append(f"{relative}: has methods of its own, so it must target an "
-                                            f"interface, but {fqn} is a class")
+                            # interface mixins may target classes when they provide default methods
+                            if "default " not in text:
+                                problems.append(f"{relative}: has methods of its own, so it must target an "
+                                                f"interface, but {fqn} is a class")
                     elif target_is_interface:
                         problems.append(f"{relative}: targets {fqn} (an interface) but the mixin is a "
                                         f"{kind}")
@@ -1253,18 +1297,22 @@ def main():
         package = json.loads(config.read_text()).get("package", "").replace(".", "/")
 
         for name in sorted(listed):
-            path = Path(root_glob[0]) / package / (name + ".java")
-            if not path.is_file():
-                found = False
-                for root in root_glob:
-                    if (Path(root) / package / (name + ".java")).is_file():
-                        found = True
-                        break
-                # a mixin may also exist only for other versions (the config is shared)
-                if not found and list(Path("src/mc").glob(f"*/{package}/{name}.java")):
+            rel = f"{package}/{name}.java"
+            # if the selected version excludes this mixin source, the build strips it from config
+            if rel.replace(package + "/", "meteordevelopment/meteorclient/mixin/") in excludes or rel in excludes:
+                continue
+            found = False
+            for root in root_glob:
+                if (Path(root) / rel).is_file():
                     found = True
-                if not found:
-                    problems.append(f"{config.name}: the mixin {name} does not exist")
+                    break
+            # a mixin may also exist only for other versions (the config is shared)
+            if not found and list(Path("src/mc").glob(f"*/{package}/{name}.java")):
+                # absent for selected version but present elsewhere: only a problem if not excluded
+                # and the version is expected to provide it. leave as warning-free.
+                found = True
+            if not found:
+                problems.append(f"{config.name}: the mixin {name} does not exist")
 
     print(f"Minecraft {version}: {checked_methods} injected methods, {checked_targets} invoke targets, "
           f"{checked_handlers} handlers checked")

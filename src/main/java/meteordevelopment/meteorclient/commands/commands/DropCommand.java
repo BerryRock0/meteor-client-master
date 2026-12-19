@@ -13,7 +13,6 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.mc.Vanilla;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.network.chat.Component;
@@ -31,7 +30,7 @@ public class DropCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<Object> builder) {
         // Main Hand
         builder.then(literal("hand").executes(_ -> drop(player -> Vanilla.dropMainHand(player))));
 
@@ -82,7 +81,7 @@ public class DropCommand extends Command {
         );
     }
 
-    private void dropItem(LocalPlayer player, CommandContext<ClientSuggestionProvider> context, int amount) throws CommandSyntaxException {
+    private void dropItem(LocalPlayer player, CommandContext<Object> context, int amount) throws CommandSyntaxException {
         ItemStack stack = Vanilla.createItemStack(ItemArgument.getItem(context, "item"), 1, false);
         if (stack == null || stack.getItem() == Items.AIR) throw NO_SUCH_ITEM.create();
 
