@@ -77,11 +77,7 @@ public abstract class FluidRendererMixin {
     private void onVertex(VertexConsumer builder, float x, float y, float z, int color, float u, float v, int lightCoords, CallbackInfo ci) {
         int alpha = ALPHAS.get();
 
-        if (AMBIENT.get()) {
-            Color c = Modules.get().get(Ambience.class).lavaColor.get();
-            vertex(builder, x, y, z, c.r, c.g, c.b, (alpha != -1 ? alpha : c.a), u, v, lightCoords);
-            ci.cancel();
-        } else if (alpha != -1) {
+        if (alpha != -1) {
             int red = ARGB.red(color);
             int green = ARGB.green(color);
             int blue = ARGB.blue(color);
@@ -100,13 +96,7 @@ public abstract class FluidRendererMixin {
         int alpha = ALPHAS.get();
         if (alpha > 0 && alpha < 255) return ChunkSectionLayer.TRANSLUCENT;
 
-        if (AMBIENT.get()) {
-            Ambience ambience = Modules.get().get(Ambience.class);
-            int a = ambience.lavaColor.get().a;
-            if (ambience.isActive() && ambience.customLavaColor.get() && a > 0 && a < 255) {
-                return ChunkSectionLayer.TRANSLUCENT;
-            }
-        }
+        // ambience removed
 
         return layer;
     }

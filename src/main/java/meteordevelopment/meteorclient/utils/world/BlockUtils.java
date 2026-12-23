@@ -186,12 +186,6 @@ public class BlockUtils {
         // Creating new instance of block pos because minecraft assigns the parameter to a field, and we don't want it to change when it has been stored in a field somewhere
         BlockPos pos = blockPos instanceof BlockPos.MutableBlockPos ? Vanilla.copy(blockPos) : blockPos;
 
-        InstantRebreak ir = Modules.get().get(InstantRebreak.class);
-        if (ir != null && ir.isActive() && ir.blockPos.equals(pos) && ir.shouldMine()) {
-            ir.sendPacket();
-            return true;
-        }
-
         if (mc.gameMode.isDestroying())
             mc.gameMode.continueDestroyBlock(pos, getDirection(blockPos));
         else
