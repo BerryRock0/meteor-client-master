@@ -359,7 +359,6 @@ public class MacrosTab extends Tab {
         public boolean onKeyPressed(KeyEvent input) {
             if (!focused) return false;
             int key = input.key();
-            boolean ctrl = (input.modifiers() & (meteordevelopment.meteorclient.utils.Utils.IS_MAC ? Vanilla.MOD_SUPER : Vanilla.MOD_CONTROL)) != 0;
             if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
                 StringBuilder line = lines.get(cursorLine);
                 String rest = line.substring(cursorCol);
@@ -425,10 +424,6 @@ public class MacrosTab extends Tab {
                 cursorCol += 2;
                 changed();
                 return true;
-            }
-            if (ctrl && key == com.mojang.blaze3d.platform.InputConstants.KEY_A) {
-                // select-all not implemented; move to start
-                cursorLine = 0; cursorCol = 0; return true;
             }
             return false;
         }
