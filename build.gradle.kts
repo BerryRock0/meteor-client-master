@@ -87,210 +87,8 @@ repositories {
 // Releases predating the universal compatibility layer use a source snapshot from the
 // matching upstream update commit. This keeps old mappings intact instead of forcing
 // 26.x-shaped shared code onto them.
-val legacySourceCommit = mcProperties.getProperty("legacy-source")
-val legacySourceDir = if (legacySourceCommit != null) {
-    val dir = layout.buildDirectory.dir("legacy-sources/$mcVersion").get().asFile
-    if (!File(dir, "src/main/java").isDirectory || !File(dir, "gradle.properties").isFile) {
-        dir.mkdirs()
-        val archive = File(dir, "snapshot.tar")
-        val archiveStatus = ProcessBuilder("git", "archive", legacySourceCommit, "src/main/java", "src/main/resources", "gradle.properties")
-            .directory(rootDir).redirectOutput(archive).redirectErrorStream(true).start().waitFor()
-        check(archiveStatus == 0) {
-            "Failed to extract legacy snapshot $legacySourceCommit. Ensure the full Git history is available (fetch-depth: 0 in CI)."
-        }
-        val extractStatus = ProcessBuilder("tar", "-xf", archive.name).directory(dir).start().waitFor()
-        check(extractStatus == 0) { "Failed to unpack legacy snapshot $legacySourceCommit." }
-        archive.delete()
-
-        // Historical snapshots predate Meteor's access widener. Use an empty named-space
-        // widener so Loom's validation does not reject the shared 26.x file on these versions.
-        if (!File(mcVersionsDir, "$mcVersion.classtweaker").isFile &&
-            !File(dir, "src/main/resources/meteor-client.accesswidener").isFile) {
-            val widener = File(dir, "src/main/resources/meteor-client.accesswidener")
-            widener.parentFile.mkdirs()
-            widener.writeText("accessWidener\tv2\tnamed\n")
-        }
-
-        val legacyYarnVersion = File(dir, "gradle.properties").readLines().firstNotNullOfOrNull { line ->
-            val trimmed = line.trim()
-            if (trimmed.startsWith("yarn_mappings=") || trimmed.startsWith("yarn_version=")) {
-                trimmed.substringAfter('=').trim()
-            } else null
-        } ?: ""
-        val legacyJava = File(dir, "src/main/java")
-        val pkgDir = legacyJava.walkTopDown().filter { it.isFile && it.name == "MeteorClient.java" }.firstOrNull()?.parentFile ?: legacyJava
-        val pkg = pkgDir.relativeTo(legacyJava).path.replace(File.separatorChar, '.')
-
-        // Starscript moved from meteordevelopment to org.meteordev; the local jar only has
-        // the new coordinates, so rewrite the imports in the historical snapshots.
-        legacyJava.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { file ->
-            val text = file.readText()
-            var rewritten = text
-                .replace("meteordevelopment.starscript", "org.meteordev.starscript")
-                .replace("minegame159.starscript", "org.meteordev.starscript")
-            if (mcVersion in listOf("1.14", "1.14.1", "1.14.2", "1.14.3")) {
-                rewritten = rewritten
-                    .replace(
-                        "blockPos.setX(blockPos.getX() + x);\n        blockPos.setY(blockPos.getY() + y);\n        blockPos.setZ(blockPos.getZ() + z);",
-                        "blockPos.set(blockPos.getX() + x, blockPos.getY() + y, blockPos.getZ() + z);"
-                    )
-                    .replace(
-                        "mc.getNetworkHandler().getConnection().send(newPacket);",
-                        "mc.getNetworkHandler().sendPacket(newPacket);"
-                    )
-                    .replace(
-                        "        ArrayList<Box> blockCollisions = mc.world\n                .method_20812(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0))\n                .map(VoxelShape::getBoundingBox)\n                .collect(Collectors.toCollection(ArrayList::new));",
-                        "        ArrayList<Box> blockCollisions = new ArrayList<>();"
-                    )
-            }
-            if (rewritten != text) file.writeText(rewritten)
-        }
-
-        // Baritone is an optional runtime mod; compile the legacy sources against a small
-        // stub instead of dropping the modules that integrate with it.
-        val usesFabricApi = legacyJava.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }
-            .any { "net.fabricmc.fabric.api" in it.readText() }
-        File(rootDir, "scripts/legacy-stubs/baritone").copyRecursively(File(legacyJava, "baritone"), overwrite = true)
-        if (usesFabricApi) {
-            File(rootDir, "scripts/legacy-stubs/net").copyRecursively(File(legacyJava, "net"), overwrite = true)
-            if (legacyYarnVersion.startsWith("1.14") || legacyYarnVersion.startsWith("1.15")) {
-                legacyJava.walkTopDown().filter { it.isFile && it.path.contains("fabricmc/fabric/api/client/keybinding") }.forEach { file ->
-                    file.writeText(file.readText().replace("InputUtil.Key", "InputUtil.KeyCode"))
-                }
-            }
-        }
-
-        fun replaceMethod(text: String, signature: String, replacement: String, next: String): String {
-            val start = text.indexOf(signature)
-            if (start < 0) return text
-            val end = text.indexOf(next, start)
-            return if (end < 0) text else text.substring(0, start) + replacement + text.substring(end)
-        }
-
-        val discord = File(pkgDir, "systems/modules/misc/DiscordPresence.java")
-        if (discord.isFile) {
-            discord.writeText(discord.readText().replace("me.jellysquid.mods.sodium.client", "sodium.client"))
-        }
-
-        listOf("systems/modules/render/Xray.java", "systems/modules/render/WallHack.java").forEach { rel ->
-            val file = File(pkgDir, rel)
-            if (file.isFile) {
-                file.writeText(file.readText()
-                    .replace("import net.irisshaders.iris.api.v0.IrisApi;\n", "")
-                    .replace("IrisApi.getInstance().isShaderPackInUse()", "false"))
-            }
-        }
-
-        val optionalMarkers = listOf(
-            "de.florianmichael.waybackauthlib", "net.caffeinemc.mods.sodium",
-            "net.caffeinemc.mods.lithium", "me.jellysquid.mods.sodium",
-            "me.jellysquid.mods.lithium", "link.infra.indium",
-            "com.viaversion.viafabricplus", "de.florianmichael.viafabricplus"
-        )
-        val keepPatched = setOf("DiscordPresence.java")
-        val optionalFiles = legacyJava.walkTopDown().filter { file ->
-            file.isFile && file.name.endsWith(".java") && file.name !in keepPatched && file.readText().let { text -> optionalMarkers.any { it in text } }
-        }.toList().toMutableList()
-        val legacyOptionalNames = setOf(
-            "TheAlteningAccount.java", "AddAlteningAccountScreen.java", "AddTheAlteningAccountScreen.java",
-            "AbstractBlockRenderContextMixin.java", "AbstractQuadRendererMixin.java",
-            "CanvasWorldRendererMixin.java", "TopBarBaritone.java", "BaritoneTab.java",
-            "TerrainRenderContextMixin.java", "AoCalculatorMixin.java"
-        )
-        legacyJava.walkTopDown().filter { it.isFile && it.name in legacyOptionalNames }.forEach { optionalFiles.add(it) }
-        // 1.17+ snapshots use the same package as the launcher Main class; keep only the launcher one.
-        if (pkg == "meteordevelopment.meteorclient") {
-            val mainSource = File(pkgDir, "Main.java")
-            if (mainSource.isFile) optionalFiles.add(mainSource)
-        }
-        val optionalMixins = optionalFiles.map { it.name.removeSuffix(".java") }.toSet()
-        optionalFiles.forEach { it.delete() }
-
-        val accounts = File(pkgDir, "systems/accounts/Accounts.java")
-        if (accounts.isFile) {
-            accounts.writeText(accounts.readText()
-                .replace("import $pkg.systems.accounts.types.TheAlteningAccount;\n", "")
-                .replace("                    case TheAltening -> new TheAlteningAccount(null).fromTag(t);\n", "                    case TheAltening -> null;\n")
-                .replace("account = new TheAlteningAccount(null).fromTag(t);", "account = null;"))
-        }
-        legacyJava.walkTopDown().filter { it.isFile && it.name == "AccountsScreen.java" }.forEach { screen ->
-            screen.writeText(screen.readText().replace(Regex(".*AddAlteningAccountScreen.*\n"), ""))
-        }
-        legacyJava.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { file ->
-            val text = file.readText()
-            if ("TheAlteningAccount" in text) {
-                file.writeText(text.replace(Regex(".*TheAlteningAccount.*\n"), ""))
-            }
-        }
-        legacyJava.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { file ->
-            val text = file.readText()
-            if ("BaritoneUtils.getPrefix()" in text) file.writeText(text.replace("BaritoneUtils.getPrefix()", "\"baritone\""))
-        }
-        if (legacyYarnVersion.startsWith("1.15")) {
-            legacyJava.walkTopDown().filter { it.isFile && it.name == "Capes.java" }.forEach { file ->
-                file.writeText(file.readText().replace(
-                    "MinecraftClient.getInstance().getTextureManager().registerTexture(this, new NativeImageBackedTexture(img));",
-                    "// Cape texture registration is disabled in this compatibility snapshot."))
-            }
-            legacyJava.walkTopDown().filter { it.isFile && it.name == "MyRenderLayer.java" }.forEach { file ->
-                file.writeText(file.readText().replace("RenderLayer.OutlineMode.IS_OUTLINE", "true"))
-            }
-        }
-        legacyJava.walkTopDown().filter { it.isFile && it.name == "TopBarType.java" }.forEach { file ->
-            file.writeText(file.readText().replace(Regex(".*TopBarBaritone.*\n"), ""))
-        }
-        val tabs = File(pkgDir, "gui/tabs/Tabs.java")
-        if (tabs.isFile) {
-            tabs.writeText(tabs.readText().replace("        add(new BaritoneTab());\n", ""))
-        }
-        val oldStarscript = legacyYarnVersion.startsWith("1.14") || legacyYarnVersion.startsWith("1.15") ||
-            legacyYarnVersion.startsWith("1.16") || legacyYarnVersion.startsWith("1.17") ||
-            legacyYarnVersion.startsWith("1.18")
-        if (oldStarscript) {
-            listOf("line1Scripts.get(i)", "line2Scripts.get(i)", "script").forEach { arg ->
-                legacyJava.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { file ->
-                    val text = file.readText()
-                    val call = "ss.run($arg)"
-                    if (call in text) {
-                        file.writeText(text.replace(call, "ss.run($arg).toString()")
-                            .replace("ss.run($arg).toString().toString()", "ss.run($arg).toString()"))
-                    }
-                }
-            }
-        }
-        val asm = File(pkgDir, "asm/Asm.java")
-        if (asm.isFile) {
-            val text = asm.readText()
-            val stray = "\n\n    @Override\n    public boolean couldTransformClass(org.spongepowered.asm.mixin.MixinEnvironment environment, String className) { return false; }\n"
-            val cleaned = text.replace(stray, "")
-            asm.writeText(cleaned.replace(
-                "        public IExtensionRegistry getExtensions() {\n            return delegate.getExtensions();\n        }\n",
-                "        public IExtensionRegistry getExtensions() {\n            return delegate.getExtensions();\n        }\n\n" +
-                "        @Override\n        public boolean couldTransformClass(MixinEnvironment environment, String className) { return false; }\n"))
-        }
-        // Version-specific overrides in src/mc/<version> replace the matching snapshot files.
-        if (mcProperties.getProperty("version-sources") == "true") {
-            val overrides = File(rootDir, "src/mc/$mcVersion")
-            overrides.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { override ->
-                val original = File(legacyJava, override.relativeTo(overrides).path)
-                if (original.isFile) original.delete()
-            }
-        }
-
-        val mixinJson = File(dir, "src/main/resources/meteor-client.mixins.json")
-        if (mixinJson.isFile && optionalMixins.isNotEmpty()) {
-            val filtered = mixinJson.readLines().filterNot { line ->
-                optionalMixins.any { name -> line.trim().trim(',').trim('"').endsWith(name) }
-            }.joinToString("\n")
-            mixinJson.writeText(filtered.replace(Regex(",\\s*([\\]}])"), "$1"))
-        }
-    }
-    dir
-} else null
-
-val legacyProps = if (legacySourceDir != null) Properties().apply {
-    File(legacySourceDir, "gradle.properties").inputStream().use { load(it) }
-} else null
+val legacySourceDir: File? = null
+val legacyProps = mcProperties
 
 val modInclude = configurations.create("modInclude")
 val jij = configurations.create("jij")
@@ -367,7 +165,7 @@ dependencies {
     // to use: no `fabric-api-modules` means the current module layout, an empty value means the
     // monolithic jar, anything else is the comma separated list of modules to include.
     val fapiModulesProperty = mcProperties.getProperty("fabric-api-modules")
-    if (legacySourceCommit == null) {
+    if (true) {
         if (fapiModulesProperty == null) {
             modInclude(fabricApi.module("fabric-api-base", fapiVersion))
             modInclude(fabricApi.module("fabric-resource-loader-v1", fapiVersion))
@@ -487,7 +285,7 @@ val mcAccessWidener = if (mcVersion.startsWith("1.")) {
 // Some version-tree sources name Minecraft classes that do not exist in the selected
 // version (e.g. 26.x GPU render mixins on 1.14.4). The descriptor lists them explicitly
 // so the remaining sources can still be compiled.
-val excludedSources = if (legacySourceCommit != null) emptyList() else mcProperties.getProperty("exclude-sources")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+val excludedSources = mcProperties.getProperty("exclude-sources")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 // Plain paths exclude the shared source file; "mc:" prefixed paths exclude the version-tree copy.
 val excludedSharedSources = excludedSources.filter { !it.startsWith("mc:") }.toSet()
 val excludedMcSources = excludedSources.filter { it.startsWith("mc:") }.map { it.removePrefix("mc:") }.toSet()
