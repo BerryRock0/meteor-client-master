@@ -125,9 +125,14 @@ val legacySourceDir = if (legacySourceCommit != null) {
         // the new coordinates, so rewrite the imports in the historical snapshots.
         legacyJava.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { file ->
             val text = file.readText()
-            val rewritten = text
+            var rewritten = text
                 .replace("meteordevelopment.starscript", "org.meteordev.starscript")
                 .replace("minegame159.starscript", "org.meteordev.starscript")
+            if (mcVersion in listOf("1.14", "1.14.1", "1.14.2", "1.14.3")) {
+                rewritten = rewritten
+                    .replace(".getConnection().send(", ".getClientConnection().send(")
+                    .replace(".method_20812(", ".getEntities(")
+            }
             if (rewritten != text) file.writeText(rewritten)
         }
 

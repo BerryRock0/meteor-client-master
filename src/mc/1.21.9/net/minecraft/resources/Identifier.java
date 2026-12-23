@@ -50,12 +50,8 @@ public class Identifier extends ResourceLocation {
         return new Identifier(namespace, path);
     }
 
-        return Identifier.parse(reader.readUnquotedString());
-    }
-
-
-        Identifier result = read(reader);
-        return result;
+    public static Identifier read(com.mojang.brigadier.StringReader reader) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return parse(reader.readUnquotedString());
     }
 
     private static Identifier tryCreate(String namespace, String path) {

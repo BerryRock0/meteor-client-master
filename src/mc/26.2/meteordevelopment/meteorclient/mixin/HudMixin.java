@@ -83,13 +83,6 @@ public abstract class HudMixin {
         if (Modules.get().get(NoRender.class).noHeldItemName()) ci.cancel();
     }
 
-    @Inject(method = "onDisconnected", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;clearMessages(Z)V"), cancellable = true)
-    private void onClear(CallbackInfo ci) {
-        if (Modules.get().get(BetterChat.class).keepHistory()) {
-            ci.cancel();
-        }
-    }
-
     @Inject(method = "extractConfusionOverlay", at = @At("HEAD"), cancellable = true)
     private void onExtractNausea(GuiGraphicsExtractor graphics, float strength, CallbackInfo ci) {
         if (Modules.get().get(NoRender.class).noNausea()) ci.cancel();

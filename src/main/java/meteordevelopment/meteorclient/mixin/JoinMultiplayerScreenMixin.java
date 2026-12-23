@@ -120,6 +120,6 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
         int y = MARGIN;
 
         graphics.text(mc.font, loggedInAs, x, y, textColor1);
-        graphics.text(mc.font, Modules.get().get(NameProtect.class).getName(minecraft.getUser().getName()), x + loggedInAsLength, y, textColor2);
+        graphics.text(mc.font, minecraft.getUser().getName(), x + loggedInAsLength, y, textColor2);
     }
 }

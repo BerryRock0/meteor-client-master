@@ -56,15 +56,7 @@ public abstract class EntityMixin {
         if (flight.isActive() || noSlow.fluidDrag()) cir.setReturnValue(false);
     }
 
-    @Inject(method = {"onAboveBubbleColumn", "onInsideBubbleColumn"}, at = @At("HEAD"))
-    private void onBubbleColumn(CallbackInfo ci) {
-        if ((Object) this != mc.player) return;
 
-        Jesus jesus = Modules.get().get(Jesus.class);
-        if (jesus.isActive()) {
-            jesus.isInBubbleColumn = true;
-        }
-    }
 
     @ModifyExpressionValue(method = "updateSwimming", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isUnderWater()Z"))
     private boolean isSubmergedInWater(boolean submerged) {
@@ -190,10 +182,7 @@ public abstract class EntityMixin {
         if (freecam.isActive()) {
             freecam.changeLookDirection(xo * 0.15, yo * 0.15);
             ci.cancel();
-        } else if (Modules.get().isActive(HighwayBuilder.class)) {
-            Camera camera = Vanilla.mainCamera();
-            ((ICamera) camera).meteor$setRot(Vanilla.cameraYRot(camera) + xo * 0.15, Vanilla.cameraXRot(camera) + yo * 0.15);
-            ci.cancel();
+
         } else if (freeLook.cameraMode()) {
             freeLook.cameraYaw += (float) (xo / freeLook.sensitivity.get().floatValue());
             freeLook.cameraPitch += (float) (yo / freeLook.sensitivity.get().floatValue());

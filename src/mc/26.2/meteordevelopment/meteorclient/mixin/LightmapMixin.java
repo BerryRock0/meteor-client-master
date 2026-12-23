@@ -28,7 +28,7 @@ public abstract class LightmapMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void render$fullbright(LightmapRenderState renderState, CallbackInfo ci) {
-        if (Modules.get().get(Fullbright.class).getGamma() || Modules.get().isActive(Xray.class)) {
+        if (Modules.get().get(Fullbright.class).getGamma()) {
             var profile = Profiler.get();
             profile.push("lightmap");
 

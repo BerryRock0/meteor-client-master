@@ -34,13 +34,6 @@ public class PeekScreen extends ShulkerBoxScreen {
     }
 
     public boolean mouseClicked(@NonNull MouseButtonEvent click, boolean doubled) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-
-        if (tooltips.shouldOpenContents(click) && hoveredSlot != null && !hoveredSlot.getItem().isEmpty() && mc.player.containerMenu.getCarried().isEmpty()) {
-            ItemStack itemStack = hoveredSlot.getItem();
-            return tooltips.openContent(itemStack);
-        }
-
         return false;
     }
 
@@ -49,15 +42,6 @@ public class PeekScreen extends ShulkerBoxScreen {
     }
 
     public boolean keyPressed(@NonNull KeyEvent input) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-
-        if (tooltips.shouldOpenContents(input) && hoveredSlot != null && !hoveredSlot.getItem().isEmpty() && mc.player.containerMenu.getCarried().isEmpty()) {
-            ItemStack itemStack = hoveredSlot.getItem();
-            if (tooltips.openContent(itemStack)) {
-                return true;
-            }
-        }
-
         if (input.key() == InputConstants.KEY_ESCAPE || Vanilla.matchesKey(mc.options.keyInventory, input)) {
             onClose();
             return true;
