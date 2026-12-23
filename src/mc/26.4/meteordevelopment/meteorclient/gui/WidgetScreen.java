@@ -6,7 +6,6 @@
 package meteordevelopment.meteorclient.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.MacosUtil;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.renderer.GuiDebugRenderer;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
@@ -189,7 +188,7 @@ public abstract class WidgetScreen extends Screen {
     public boolean keyReleased(@NonNull KeyEvent input) {
         if (locked) return false;
 
-        boolean ctrl = Input.modsMatch(input.modifiers(), MacosUtil.IS_MACOS ? MOD_SUPER : MOD_CONTROL);
+        boolean ctrl = Input.modsMatch(input.modifiers(), MOD_CONTROL);
 
         if (ctrl && input.key() == KEY_9) {
             debug = !debug;
@@ -243,7 +242,7 @@ public abstract class WidgetScreen extends Screen {
             return true;
         }
 
-        boolean control = Input.modsMatch(input.modifiers(), MacosUtil.IS_MACOS ? MOD_SUPER : MOD_CONTROL);
+        boolean control = Input.modsMatch(input.modifiers(), MOD_CONTROL);
 
         return (control && input.key() == KEY_C && toClipboard())
             || (control && input.key() == KEY_V && fromClipboard());

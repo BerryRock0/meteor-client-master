@@ -156,7 +156,7 @@ public class ModulesScreen extends TabScreen {
     public boolean keyPressed(@NonNull KeyEvent value) {
         if (locked) return false;
 
-        boolean cntrl = meteordevelopment.meteorclient.utils.Utils.IS_MAC ? value.modifiers() == Vanilla.MOD_SUPER : value.modifiers() == Vanilla.MOD_CONTROL;
+        boolean cntrl = value.modifiers() == Vanilla.MOD_CONTROL;
 
         if (cntrl && value.key() == KEY_F) {
             if (searchWindow != null) searchWindow.setExpanded(true);

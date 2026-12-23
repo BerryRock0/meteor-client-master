@@ -69,7 +69,6 @@ import java.util.stream.Collectors;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class Utils {
-    public static final boolean IS_MAC = System.getProperty("os.name", "").contains("Mac");
     public static final Pattern FILE_NAME_INVALID_CHARS_PATTERN = Pattern.compile("[\\s\\\\/:*?\"<>|]");
     public static final Color WHITE = new Color(255, 255, 255);
 

@@ -382,10 +382,6 @@ public class MeteorGuiTheme extends GuiTheme {
     public double scale(double value) {
         double scaled = value * scale.get();
 
-        if (meteordevelopment.meteorclient.utils.Utils.IS_MAC) {
-            scaled /= (double) mc.getWindow().getWidth() / mc.getWindow().getWidth();
-        }
-
         return scaled;
     }
 
