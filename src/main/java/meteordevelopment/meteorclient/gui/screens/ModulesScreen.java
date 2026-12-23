@@ -7,7 +7,6 @@ package meteordevelopment.meteorclient.gui.screens;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
 
-import com.mojang.blaze3d.platform.MacosUtil;
 import com.mojang.datafixers.util.Pair;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
@@ -157,7 +156,7 @@ public class ModulesScreen extends TabScreen {
     public boolean keyPressed(@NonNull KeyEvent value) {
         if (locked) return false;
 
-        boolean cntrl = MacosUtil.IS_MACOS ? value.modifiers() == Vanilla.MOD_SUPER : value.modifiers() == Vanilla.MOD_CONTROL;
+        boolean cntrl = meteordevelopment.meteorclient.utils.Utils.IS_MAC ? value.modifiers() == Vanilla.MOD_SUPER : value.modifiers() == Vanilla.MOD_CONTROL;
 
         if (cntrl && value.key() == KEY_F) {
             if (searchWindow != null) searchWindow.setExpanded(true);

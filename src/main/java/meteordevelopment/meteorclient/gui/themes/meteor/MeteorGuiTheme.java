@@ -9,7 +9,6 @@ import meteordevelopment.meteorclient.compat.Compat;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
 
-import com.mojang.blaze3d.platform.MacosUtil;
 import meteordevelopment.meteorclient.gui.DefaultSettingsWidgetFactory;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
@@ -383,7 +382,7 @@ public class MeteorGuiTheme extends GuiTheme {
     public double scale(double value) {
         double scaled = value * scale.get();
 
-        if (MacosUtil.IS_MACOS) {
+        if (meteordevelopment.meteorclient.utils.Utils.IS_MAC) {
             scaled /= (double) mc.getWindow().getWidth() / mc.getWindow().getWidth();
         }
 
