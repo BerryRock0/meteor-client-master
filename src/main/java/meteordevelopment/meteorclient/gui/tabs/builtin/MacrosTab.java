@@ -359,7 +359,7 @@ public class MacrosTab extends Tab {
         public boolean onKeyPressed(KeyEvent input) {
             if (!focused) return false;
             int key = input.key();
-            boolean ctrl = (input.modifiers() & (meteordevelopment.meteorclient.utils.Utils.IS_MAC ? com.mojang.blaze3d.platform.InputConstants.MOD_SUPER : com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL)) != 0;
+            boolean ctrl = (input.modifiers() & (meteordevelopment.meteorclient.utils.Utils.IS_MAC ? Vanilla.MOD_SUPER : Vanilla.MOD_CONTROL)) != 0;
             if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
                 StringBuilder line = lines.get(cursorLine);
                 String rest = line.substring(cursorCol);
