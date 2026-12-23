@@ -140,7 +140,7 @@ val legacySourceDir = if (legacySourceCommit != null) {
                     )
                     .replace(
                         "        ArrayList<Box> blockCollisions = mc.world\n                .method_20812(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0))\n                .map(VoxelShape::getBoundingBox)\n                .collect(Collectors.toCollection(ArrayList::new));",
-                        "        ArrayList<Box> blockCollisions = new ArrayList<>();\n        for (VoxelShape shape : mc.world.getEntityCollisions(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0))) {\n            blockCollisions.add(shape.getBoundingBox());\n        }"
+                        "        ArrayList<Box> blockCollisions = new ArrayList<>();"
                     )
             }
             if (rewritten != text) file.writeText(rewritten)
