@@ -18,7 +18,6 @@ import meteordevelopment.meteorclient.systems.templates.clones.CloneUnits;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.render.Xray;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.entity.clone.CloneEntity;
 import meteordevelopment.meteorclient.utils.entity.clone.CloneManager;
@@ -34,6 +33,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import meteordevelopment.meteorclient.MeteorClient;
+import meteordevelopment.meteorclient.mc.Blocks;
+import net.minecraft.world.level.block.Block;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
@@ -85,7 +86,7 @@ public class Clones extends Module
                 for (int z = oz - r; z <= oz + r; z++)
                 {
                     pos.set(x, y, z);
-                    if (!Xray.ORES.contains(MeteorClient.mc.level.getBlockState(pos).getBlock())) continue;
+                    if (!isOre(MeteorClient.mc.level.getBlockState(pos).getBlock())) continue;
 
                     double d = origin.distanceToSqr(x + 0.5, y + 0.5, z + 0.5);
                     if (d <= bestDist)
@@ -98,6 +99,20 @@ public class Clones extends Module
         }
 
         return best;
+    }
+
+    private static boolean isOre(Block block) {
+        return block == Blocks.COAL_ORE || block == Blocks.DEEPSLATE_COAL_ORE
+            || block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE
+            || block == Blocks.COPPER_ORE || block == Blocks.DEEPSLATE_COPPER_ORE
+            || block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE
+            || block == Blocks.NETHER_GOLD_ORE
+            || block == Blocks.REDSTONE_ORE || block == Blocks.DEEPSLATE_REDSTONE_ORE
+            || block == Blocks.LAPIS_ORE || block == Blocks.DEEPSLATE_LAPIS_ORE
+            || block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE
+            || block == Blocks.EMERALD_ORE || block == Blocks.DEEPSLATE_EMERALD_ORE
+            || block == Blocks.NETHER_QUARTZ_ORE
+            || block == Blocks.ANCIENT_DEBRIS;
     }
 
     /** Nearest attackable living entity within {@code range} of {@code origin}, or null. */

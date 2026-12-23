@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.accounts;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import com.mojang.util.UndashedUuid;
@@ -53,23 +54,25 @@ public class AccountCache implements ISerializable<AccountCache> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("username", username);
-        tag.putString("uuid", uuid);
+    @Override
+    public AccountCache fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("username", username);
+        json.addProperty("uuid", uuid);
+        return json;
     }
 
     @Override
-    public AccountCache fromTag(CompoundTag tag) {
-        if (Nbt.string(tag, "username").isEmpty() || Nbt.string(tag, "uuid").isEmpty()) throw new NbtException();
-
-        username = Nbt.string(tag, "username").get();
-        uuid = Nbt.string(tag, "uuid").get();
+    public AccountCache fromJson(JsonObject json) {
+        if (json == null || !json.has("username") || !json.has("uuid")) throw new NbtException();
+        username = json.get("username").getAsString();
+        uuid = json.get("uuid").getAsString();
         loadHead();
-
         return this;
     }
 }

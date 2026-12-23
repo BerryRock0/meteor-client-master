@@ -32,8 +32,10 @@ public abstract class KeyboardHandlerMixin {
     @Final
     private Minecraft minecraft;
 
+
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     public void onKey(long handle, int action, KeyEvent event, CallbackInfo ci) {
+        MeteorClient.LOG.info("[Meteor Debug] raw keyPress action={}, key={}, screen={}", action, event.key(), Vanilla.screen() == null ? "null" : Vanilla.screen().getClass().getName());
         int modifiers = event.modifiers();
         if (event.key() != InputConstants.UNKNOWN.getValue()) {
             // on Linux/X11 the modifier is not active when the key is pressed and still active when the key is released
@@ -44,14 +46,26 @@ public abstract class KeyboardHandlerMixin {
                 modifiers &= ~Input.getModifier(event.key());
             }
 
-            if (Vanilla.screen() instanceof WidgetScreen widgetScreen && action == InputConstants.REPEAT) {
-                widgetScreen.keyRepeated(new KeyEvent(event.key(), Vanilla.scancode(event), modifiers, event.repeat()));
+            if (Vanilla.screen() instanceof WidgetScreen widgetScreen) {
+                KeyEvent fixed = new KeyEvent(event.key(), Vanilla.scancode(event), modifiers, event.repeat());
+                Input.setKeyState(event.key(), action != InputConstants.RELEASE);
+                if (action == InputConstants.PRESS) {
+                    MeteorClient.LOG.info("[Meteor Debug] GUI key press key={}, modifiers={}, screen={}", event.key(), modifiers, Vanilla.screen().getClass().getName());
+                }
+                MeteorClient.EVENT_BUS.post(KeyInputEvent.get(fixed, KeyAction.get(action)));
+
+                if (action == InputConstants.REPEAT) widgetScreen.keyRepeated(fixed);
+                else if (action == InputConstants.PRESS) widgetScreen.keyPressed(fixed);
+                else if (action == InputConstants.RELEASE) widgetScreen.keyReleased(fixed);
+
+                ci.cancel();
+                return;
             }
 
             if (GuiKeyEvents.canUseKeys) {
                 Input.setKeyState(event.key(), action != InputConstants.RELEASE);
-                if (MeteorClient.EVENT_BUS.post(KeyInputEvent.get(new KeyEvent(event.key(), Vanilla.scancode(event), modifiers, event.repeat()), KeyAction.get(action))).isCancelled())
-                    ci.cancel();
+                boolean cancelled = MeteorClient.EVENT_BUS.post(KeyInputEvent.get(new KeyEvent(event.key(), Vanilla.scancode(event), modifiers, event.repeat()), KeyAction.get(action))).isCancelled();
+                if (cancelled) ci.cancel();
             }
         }
     }
@@ -62,4 +76,5 @@ public abstract class KeyboardHandlerMixin {
             if (MeteorClient.EVENT_BUS.post(CharTypedEvent.get((char) event.codepoint())).isCancelled()) ci.cancel();
         }
     }
+
 }

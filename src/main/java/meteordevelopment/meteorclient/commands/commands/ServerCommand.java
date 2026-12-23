@@ -6,9 +6,6 @@
 package meteordevelopment.meteorclient.commands.commands;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.suggestion.Suggestion;
-import com.mojang.brigadier.suggestion.Suggestions;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
@@ -20,7 +17,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.server.IntegratedServer;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -56,39 +52,6 @@ public class ServerCommand extends Command {
         MeteorClient.EVENT_BUS.subscribe(this);
     }
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.executes(_ -> {
-            basicInfo();
-            return SINGLE_SUCCESS;
-        });
-
-        builder.then(literal("info").executes(_ -> {
-            basicInfo();
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(literal("plugins").executes(_ -> {
-            plugins.addAll(commandTreePlugins);
-
-            if (alias != null) {
-                mc.getConnection().send(new ServerboundCommandSuggestionPacket(RANDOM.nextInt(200), alias + " "));
-                tick = true;
-            } else printPlugins();
-
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(literal("tps").executes(_ -> {
-            float tps = TickRate.INSTANCE.getTickRate();
-            ChatFormatting color;
-            if (tps > 17.0f) color = ChatFormatting.GREEN;
-            else if (tps > 12.0f) color = ChatFormatting.YELLOW;
-            else color = ChatFormatting.RED;
-            info("Current TPS: %s%.2f(default).", color, tps);
-            return SINGLE_SUCCESS;
-        }));
-    }
 
     private void basicInfo() {
         if (mc.hasSingleplayerServer()) {

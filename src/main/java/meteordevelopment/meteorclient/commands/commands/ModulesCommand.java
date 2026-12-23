@@ -5,7 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
@@ -20,19 +19,13 @@ public class ModulesCommand extends Command {
         super("modules", "Displays a list of all modules.", "features");
     }
 
+
     @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.executes(_ -> {
-            ChatUtils.info("--- Modules ((highlight)%d(default)) ---", Modules.get().getCount());
-
-            Modules.loopCategories().forEach(category -> {
-                MutableComponent categoryMessage = Component.literal("");
-                Modules.get().getGroup(category).forEach(module -> categoryMessage.append(getModuleText(module)));
-                ChatUtils.sendMsg(category.name, categoryMessage);
-            });
-
-            return SINGLE_SUCCESS;
-        });
+    public void run(String label, java.util.List<String> args) throws Exception {
+        ChatUtils.info("--- Modules (%d) ---", Modules.get().getCount());
+        for (Module module : Modules.get().getAll()) {
+            ChatUtils.info("(highlight)%s(default): (highlight)%s", module.title, module.isActive() ? "on" : "off");
+        }
     }
 
     private MutableComponent getModuleText(Module module) {

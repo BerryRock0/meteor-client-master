@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.profiles;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -62,7 +65,7 @@ public class Profiles extends System<Profiles> implements Iterable<Profile> {
 
     @Override
     public File getFile() {
-        return new File(FOLDER, "profiles.nbt");
+        return new File(FOLDER, "profiles.json");
     }
 
     @EventHandler
@@ -84,33 +87,56 @@ public class Profiles extends System<Profiles> implements Iterable<Profile> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
-        tag.put("profiles", NbtUtils.listToTag(profiles));
-        return tag;
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
+
+    @Override
+    public Profiles fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (Profile profile : profiles) {
+            JsonObject p = profile.toJson();
+            if (p != null) arr.add(p);
+        }
+        json.add("profiles", arr);
+        return json;
     }
 
     @Override
-    public Profiles fromTag(CompoundTag tag) {
-        profiles = NbtUtils.listFromTag(Nbt.getListOrEmpty(tag, "profiles"), Profile::new);
+    public Profiles fromJson(JsonObject json) {
+        profiles = new ArrayList<>();
+        if (json != null && json.has("profiles") && json.get("profiles").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("profiles")) {
+                if (el.isJsonObject()) profiles.add(new Profile(el.getAsJsonObject()));
+            }
+        }
+        scanProfileFolders();
+        return this;
+    }
 
-        for (File file : FOLDER.listFiles()) {
+    private void scanProfileFolders() {
+        File[] files = FOLDER.listFiles();
+        if (files == null) return;
+        for (File file : files) {
             if (file.isDirectory() && get(file.getName()) == null) {
                 Profile p = new Profile();
                 p.name.set(file.getName());
 
                 boolean add = false;
-                for (File f : file.listFiles()) {
-                    if (f.getName().equals("hud.nbt")) p.hud.set(add = true);
-                    else if (f.getName().equals("macros.nbt")) p.macros.set(add = true);
-                    else if (f.getName().equals("modules.nbt")) p.modules.set(add = true);
-                    else if (f.getName().endsWith(".nbt")) p.waypoints.set(add = true);
+                File[] children = file.listFiles();
+                if (children == null) continue;
+                for (File f : children) {
+                    String n = f.getName();
+                    if (n.equals("hud.nbt") || n.equals("hud.json")) p.hud.set(add = true);
+                    else if (n.equals("macros.nbt") || n.equals("macros.json")) p.macros.set(add = true);
+                    else if (n.equals("modules.nbt") || n.equals("modules.json")) p.modules.set(add = true);
+                    else if (n.endsWith(".nbt") || n.endsWith(".json")) p.waypoints.set(add = true);
                 }
 
                 if (add) add(p);
             }
         }
-
-        return this;
     }
 }

@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.friends;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -98,26 +101,34 @@ public class Friends extends System<Friends> implements Iterable<Friend> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.put("friends", NbtUtils.listToTag(friends));
+    @Override
+    public Friends fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (Friend friend : friends) arr.add(friend.toJson());
+        json.add("friends", arr);
+        return json;
     }
 
     @Override
-    public Friends fromTag(CompoundTag tag) {
+    public Friends fromJson(JsonObject json) {
         friends.clear();
+        if (json == null || !json.has("friends") || !json.get("friends").isJsonArray()) return this;
 
-        for (Tag itemTag : Nbt.getListOrEmpty(tag, "friends")) {
-            CompoundTag friendTag = (CompoundTag) itemTag;
-            if (!friendTag.contains("name")) continue;
+        for (JsonElement el : json.getAsJsonArray("friends")) {
+            if (!el.isJsonObject()) continue;
+            JsonObject friendTag = el.getAsJsonObject();
+            if (!friendTag.has("name")) continue;
 
-            String name = Nbt.getStringOr(friendTag, "name", "");
+            String name = friendTag.get("name").getAsString();
             if (get(name) != null) continue;
 
-            String uuid = Nbt.getStringOr(friendTag, "id", "");
+            String uuid = friendTag.has("id") ? friendTag.get("id").getAsString() : "";
             Friend friend = !uuid.isBlank()
                 ? new Friend(name, UndashedUuid.fromStringLenient(uuid))
                 : new Friend(name);
@@ -126,9 +137,7 @@ public class Friends extends System<Friends> implements Iterable<Friend> {
         }
 
         Collections.sort(friends);
-
         MeteorExecutor.execute(() -> friends.forEach(Friend::updateInfo));
-
         return this;
     }
 }

@@ -7,7 +7,6 @@ package meteordevelopment.meteorclient.utils.player;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
 
-import com.mojang.brigadier.StringReader;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.mixininterface.IChatHud;
@@ -24,6 +23,7 @@ import java.util.function.Supplier;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class ChatUtils {
+    public static final ThreadLocal<java.util.function.Consumer<net.minecraft.network.chat.Component>> CAPTURE = new ThreadLocal<>();
     private static final Object2ObjectLinkedOpenHashMap<String, Supplier<Component>> customPrefixes = new Object2ObjectLinkedOpenHashMap<>();
     private static String forcedPrefixClassName;
 
@@ -37,7 +37,7 @@ public class ChatUtils {
         PREFIX = Component.empty()
             .setStyle(Style.EMPTY.applyFormats(ChatFormatting.GRAY))
             .append("[")
-            .append(Component.literal("Meteor").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(MeteorClient.ADDON.color.getPacked()))))
+            .append(Component.literal("Meteor").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(145 << 16 | 61 << 8 | 226))))
             .append("] ");
     }
 
@@ -143,12 +143,18 @@ public class ChatUtils {
     }
 
     public static void sendMsg(int id, @Nullable String prefixTitle, @Nullable ChatFormatting prefixColor, Component msg) {
-        if (mc.level == null) return;
-
         MutableComponent message = Component.empty();
         message.append(getPrefix());
         if (prefixTitle != null) message.append(getCustomPrefix(prefixTitle, prefixColor));
         message.append(msg);
+
+        java.util.function.Consumer<net.minecraft.network.chat.Component> capture = CAPTURE.get();
+        if (capture != null) {
+            capture.accept(message);
+            return;
+        }
+
+        if (mc.level == null) return;
 
         if (!Config.get().deleteChatFeedback.get()) id = 0;
 
@@ -209,13 +215,12 @@ public class ChatUtils {
     }
 
     private static MutableComponent formatMsg(String message, ChatFormatting defaultColor) {
-        StringReader reader = new StringReader(message);
         MutableComponent text = Component.empty();
         Style style = Style.EMPTY.applyFormats(defaultColor);
         StringBuilder result = new StringBuilder();
         boolean formatting = false;
-        while (reader.canRead()) {
-            char c = reader.read();
+        for (int i = 0; i < message.length(); i++) {
+            char c = message.charAt(i);
             if (c == '(') {
                 text.append(Component.literal(result.toString()).setStyle(style));
                 result.setLength(0);

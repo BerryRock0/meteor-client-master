@@ -21,7 +21,6 @@ import meteordevelopment.meteorclient.systems.modules.movement.*;
 import meteordevelopment.meteorclient.systems.modules.player.LiquidInteract;
 import meteordevelopment.meteorclient.systems.modules.player.Collisions;
 import meteordevelopment.meteorclient.systems.modules.player.Portals;
-import meteordevelopment.meteorclient.systems.modules.world.MobControl;
 import meteordevelopment.meteorclient.utils.entity.clone.CloneEntity;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -178,11 +177,7 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
      */
     @ModifyExpressionValue(method = "sendPosition", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;position()Lnet/minecraft/world/phys/Vec3;"))
     private Vec3 modifyPosition(Vec3 original) {
-        MobControl control = Modules.get().get(MobControl.class);
-        if (!control.fakePosition()) return original;
-
-        Vector3d offset = control.fakeOffset();
-        return original.add(offset.x(), offset.y(), offset.z());
+        return original;
     }
 
     @Inject(method = MixinTargets.INPUT_METHOD, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;send(Lnet/minecraft/network/protocol/Packet;)V", ordinal = 1))

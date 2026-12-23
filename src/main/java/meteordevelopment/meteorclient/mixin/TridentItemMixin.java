@@ -6,8 +6,6 @@
 package meteordevelopment.meteorclient.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.movement.TridentBoost;
 import meteordevelopment.meteorclient.utils.Utils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -36,24 +34,15 @@ public abstract class TridentItemMixin {
 
     @ModifyArgs(method = "releaseUsing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;push(DDD)V"))
     private void modifyVelocity(Args args) {
-        TridentBoost tridentBoost = Modules.get().get(TridentBoost.class);
-
-        args.set(0, (double) args.get(0) * tridentBoost.getMultiplier());
-        args.set(1, (double) args.get(1) * tridentBoost.getMultiplier());
-        args.set(2, (double) args.get(2) * tridentBoost.getMultiplier());
     }
 
     @ModifyExpressionValue(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;isInWaterOrRain()Z"))
     private boolean isInWaterUse(boolean original) {
-        TridentBoost tridentBoost = Modules.get().get(TridentBoost.class);
-
-        return tridentBoost.allowOutOfWater() || original;
+        return original;
     }
 
     @ModifyExpressionValue(method = "releaseUsing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;isInWaterOrRain()Z"))
     private boolean isInWaterPostUse(boolean original) {
-        TridentBoost tridentBoost = Modules.get().get(TridentBoost.class);
-
-        return tridentBoost.allowOutOfWater() || original;
+        return original;
     }
 }

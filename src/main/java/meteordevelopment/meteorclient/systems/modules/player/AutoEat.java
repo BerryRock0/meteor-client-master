@@ -136,9 +136,7 @@ public class AutoEat extends Module {
      */
     @EventHandler(priority = EventPriority.LOW)
     private void onTick(TickEvent.Pre event) {
-        // Don't eat if AutoGap is already eating
         if (mc.player == null) return;
-        if (Modules.get().get(AutoGap.class).isEating()) return;
 
         // case 1: Already eating
         if (eating) {

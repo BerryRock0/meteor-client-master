@@ -69,8 +69,6 @@ public class InspectHud extends HudElement {
         .name("max-lines")
         .description("Maximum amount of lines that are shown.")
         .defaultValue(10)
-        .min(1)
-        .max(40)
         .build()
     );
 
@@ -111,8 +109,6 @@ public class InspectHud extends HudElement {
         .visible(customScale::get)
         .defaultValue(1)
         .onChanged(_ -> calculateSize())
-        .min(0.5)
-        .sliderRange(0.5, 3)
         .build()
     );
 

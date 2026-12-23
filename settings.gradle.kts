@@ -4,6 +4,13 @@ pluginManagement {
             name = "Fabric"
             url = uri("https://maven.fabricmc.net/")
         }
+        // GitHub-hosted runners can get HTTP 429 from Maven Central while resolving the
+        // Loom plugin classpath (e.g. kotlin-metadata-jvm). Try a Google-hosted mirror
+        // first so a rate-limited Central request cannot fail plugin resolution.
+        maven {
+            name = "mavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
         gradlePluginPortal()
     }

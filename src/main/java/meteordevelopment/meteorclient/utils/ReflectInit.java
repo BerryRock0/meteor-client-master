@@ -5,8 +5,7 @@
 
 package meteordevelopment.meteorclient.utils;
 
-import meteordevelopment.meteorclient.addons.AddonManager;
-import meteordevelopment.meteorclient.addons.MeteorAddon;
+import meteordevelopment.meteorclient.MeteorClient;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,13 +23,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Runs the static methods annotated with {@link PreInit} / {@link PostInit} in the packages of
- * Meteor and of every installed addon, resolving the declared annotation dependencies first.
- *
- * <p>This used to be built on the reflections library; it now walks the code source (the mod jar
- * or, in a development environment, the classes directory) of each addon itself. Class files are
- * pre-filtered by a raw search for the annotation descriptor, so no class is loaded before it is
- * known to hold an init task, and the execution order matches the old implementation.</p>
+ * Runs the static methods annotated with {@link PreInit} / {@link PostInit} in Meteor's package,
+ * resolving the declared annotation dependencies first.
  */
 public class ReflectInit {
     private record Target(String pkg, Path location) {}
@@ -43,28 +37,16 @@ public class ReflectInit {
     public static void registerPackages() {
         targets.clear();
 
-        for (MeteorAddon addon : AddonManager.ADDONS) {
-            try {
-                add(addon);
-            } catch (AbstractMethodError e) {
-                throw new RuntimeException("Addon \"%s\" is too old and cannot be ran.".formatted(addon.name), e);
-            }
-        }
-    }
-
-    private static void add(MeteorAddon addon) {
-        String pkg = addon.getPackage();
-        if (pkg == null || pkg.isBlank()) return;
-
-        var source = addon.getClass().getProtectionDomain().getCodeSource();
+        String pkg = "meteordevelopment.meteorclient";
+        var source = MeteorClient.class.getProtectionDomain().getCodeSource();
         if (source == null || source.getLocation() == null) {
-            throw new RuntimeException("Cannot locate the code of addon \"%s\" for its init annotations".formatted(addon.name));
+            throw new RuntimeException("Cannot locate Meteor Client code for init annotations");
         }
 
         try {
             targets.add(new Target(pkg, Path.of(source.getLocation().toURI())));
         } catch (URISyntaxException e) {
-            throw new RuntimeException("Cannot locate the code of addon \"%s\" for its init annotations".formatted(addon.name), e);
+            throw new RuntimeException("Cannot locate Meteor Client code for init annotations", e);
         }
     }
 

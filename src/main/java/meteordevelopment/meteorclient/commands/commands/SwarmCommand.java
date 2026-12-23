@@ -5,16 +5,9 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import it.unimi.dsi.fastutil.objects.ObjectIntImmutablePair;
 import it.unimi.dsi.fastutil.objects.ObjectIntPair;
 import meteordevelopment.meteorclient.commands.Command;
-import meteordevelopment.meteorclient.commands.arguments.ModuleArgumentType;
-import meteordevelopment.meteorclient.commands.arguments.PlayerArgumentType;
 import meteordevelopment.meteorclient.pathing.PathManagers;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
@@ -36,177 +29,95 @@ import java.util.List;
 import java.util.Random;
 
 public class SwarmCommand extends Command {
-
-    private final static SimpleCommandExceptionType SWARM_NOT_ACTIVE = new SimpleCommandExceptionType(Component.literal("The swarm module must be active to use this command."));
     private @Nullable ObjectIntPair<String> pendingConnection;
 
     public SwarmCommand() {
         super("swarm", "Sends commands to connected swarm workers.");
     }
 
+
     @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.then(literal("disconnect").executes(_ -> {
-            Swarm swarm = Modules.get().get(Swarm.class);
-            if (swarm.isActive()) {
-                swarm.close();
-            } else {
-                throw SWARM_NOT_ACTIVE.create();
+    public void run(String label, java.util.List<String> args) throws Exception {
+        Swarm swarm = Modules.get().get(Swarm.class);
+        if (args.isEmpty()) { error("Usage: .swarm <disconnect|join|connections|follow|goto|stop|exec|scatter> ..."); return; }
+        String sub = args.get(0).toLowerCase();
+        switch (sub) {
+            case "disconnect" -> {
+                if (swarm.isActive()) swarm.close();
+                else error("The swarm module must be active to use this command.");
             }
-
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(literal("join")
-            .then(argument("ip", StringArgumentType.string())
-                .then(argument("port", IntegerArgumentType.integer(0, 65535))
-                    .executes(context -> {
-                        String ip = StringArgumentType.getString(context, "ip");
-                        int port = IntegerArgumentType.getInteger(context, "port");
-
-                        pendingConnection = new ObjectIntImmutablePair<>(ip, port);
-
-                        info("Are you sure you want to connect to '%s:%s'?", ip, port);
-                        info(Component.literal("Click here to confirm").setStyle(Style.EMPTY
-                            .applyFormats(ChatFormatting.UNDERLINE, ChatFormatting.GREEN)
-                            .withClickEvent(new MeteorClickEvent(".swarm join confirm"))
-                        ));
-
-                        return SINGLE_SUCCESS;
-                    })
-                )
-            )
-            .then(literal("confirm").executes(_ -> {
-                if (pendingConnection == null) {
-                    error("No pending swarm connections.");
-                    return SINGLE_SUCCESS;
-                }
-
-                Swarm swarm = Modules.get().get(Swarm.class);
-                swarm.enable();
-
-                swarm.close();
-                swarm.mode.set(Swarm.Mode.Worker);
-                swarm.worker = new SwarmWorker(pendingConnection.left(), pendingConnection.rightInt());
-
-                pendingConnection = null;
-
-                try {
-                    info("Connected to (highlight)%s.", swarm.worker.getConnection());
-                } catch (NullPointerException _) {
-                    error("Error connecting to swarm host.");
+            case "join" -> {
+                if (args.size() >= 2 && args.get(1).equalsIgnoreCase("confirm")) {
+                    if (pendingConnection == null) { error("No pending swarm connections."); return; }
+                    swarm.enable();
                     swarm.close();
-                    swarm.toggle();
+                    swarm.mode.set(Swarm.Mode.Worker);
+                    swarm.worker = new SwarmWorker(pendingConnection.left(), pendingConnection.rightInt());
+                    pendingConnection = null;
+                    try { info("Connected to (highlight)%s.", swarm.worker.getConnection()); }
+                    catch (NullPointerException _) { error("Error connecting to swarm host."); swarm.close(); swarm.toggle(); }
+                    return;
                 }
-
-                return SINGLE_SUCCESS;
-            }))
-        );
-
-        builder.then(literal("connections").executes(_ -> {
-            Swarm swarm = Modules.get().get(Swarm.class);
-            if (swarm.isActive()) {
+                if (args.size() < 3) { error("Usage: .swarm join <ip> <port>"); return; }
+                String ip = args.get(1);
+                int port = Integer.parseInt(args.get(2));
+                pendingConnection = new ObjectIntImmutablePair<>(ip, port);
+                info("Are you sure you want to connect to '%s:%s'?", ip, port);
+                info(net.minecraft.network.chat.Component.literal("Click here to confirm").setStyle(Style.EMPTY
+                    .applyFormats(ChatFormatting.UNDERLINE, ChatFormatting.GREEN)
+                    .withClickEvent(new MeteorClickEvent(".swarm join confirm"))));
+            }
+            case "connections" -> {
+                if (!swarm.isActive()) { error("The swarm module must be active to use this command."); return; }
                 if (swarm.isHost()) {
                     if (swarm.host.getConnectionCount() > 0) {
                         ChatUtils.info("--- Swarm Connections (highlight)(%s/%s)(default) ---", swarm.host.getConnectionCount(), swarm.host.getConnections().length);
-
                         for (int i = 0; i < swarm.host.getConnections().length; i++) {
                             SwarmConnection connection = swarm.host.getConnections()[i];
-                            if (connection != null)
-                                ChatUtils.info("(highlight)Worker %s(default): %s.", i, connection.getConnection());
+                            if (connection != null) ChatUtils.info("(highlight)Worker %s(default): %s.", i, connection.getConnection());
                         }
-                    } else {
-                        warning("No active connections");
-                    }
+                    } else warning("No active connections");
                 } else if (swarm.isWorker()) {
                     info("Connected to (highlight)%s", swarm.worker.getConnection());
                 }
-            } else {
-                throw SWARM_NOT_ACTIVE.create();
             }
-
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(literal("follow").executes(context -> {
-                Swarm swarm = Modules.get().get(Swarm.class);
-                if (swarm.isActive()) {
-                    if (swarm.isHost()) {
-                        swarm.host.sendMessage(context.getInput() + " " + mc.player.getName().getString());
-                    } else if (swarm.isWorker()) {
-                        error("The follow host command must be used by the host.");
-                    }
-                } else {
-                    throw SWARM_NOT_ACTIVE.create();
-                }
-
-                return SINGLE_SUCCESS;
-            }).then(argument("player", PlayerArgumentType.create()).executes(context -> {
-                Player playerEntity = PlayerArgumentType.get(context);
-
-                Swarm swarm = Modules.get().get(Swarm.class);
-                if (swarm.isActive()) {
-                    if (swarm.isHost()) {
-                        swarm.host.sendMessage(context.getInput());
-                    } else if (swarm.isWorker() && playerEntity != null) {
-                        PathManagers.get().follow(entity -> entity.getName().getString().equalsIgnoreCase(playerEntity.getName().getString()));
-                    }
-                } else {
-                    throw SWARM_NOT_ACTIVE.create();
-                }
-                return SINGLE_SUCCESS;
-            }))
-        );
-
-        builder.then(literal("goto")
-            .then(argument("x", IntegerArgumentType.integer())
-                .then(argument("z", IntegerArgumentType.integer()).executes(context -> {
-                    Swarm swarm = Modules.get().get(Swarm.class);
-                    if (swarm.isActive()) {
-                        if (swarm.isHost()) {
-                            swarm.host.sendMessage(context.getInput());
-                        } else if (swarm.isWorker()) {
-                            int x = IntegerArgumentType.getInteger(context, "x");
-                            int z = IntegerArgumentType.getInteger(context, "z");
-
-                            PathManagers.get().moveTo(new BlockPos(x, 0, z), true);
-                        }
-                    } else {
-                        throw SWARM_NOT_ACTIVE.create();
-                    }
-                    return SINGLE_SUCCESS;
-                }))
-            )
-        );
-
-
-        builder.then(literal("stop").executes(context -> {
-            Swarm swarm = Modules.get().get(Swarm.class);
-            if (swarm.isActive()) {
+            case "follow" -> {
+                if (!swarm.isActive()) { error("The swarm module must be active to use this command."); return; }
                 if (swarm.isHost()) {
-                    swarm.host.sendMessage(context.getInput());
+                    swarm.host.sendMessage(label + " " + String.join(" ", args) + (args.size() == 1 ? " " + mc.player.getName().getString() : ""));
                 } else if (swarm.isWorker()) {
-                    PathManagers.get().stop();
+                    if (args.size() < 2) { error("Usage: .swarm follow <player>"); return; }
+                    String name = args.get(1);
+                    PathManagers.get().follow(entity -> entity.getName().getString().equalsIgnoreCase(name));
                 }
-            } else {
-                throw SWARM_NOT_ACTIVE.create();
             }
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(literal("exec").then(argument("command", StringArgumentType.greedyString()).executes(context -> {
-            Swarm swarm = Modules.get().get(Swarm.class);
-            if (swarm.isActive()) {
-                if (swarm.isHost()) {
-                    swarm.host.sendMessage(context.getInput());
-                } else if (swarm.isWorker()) {
-                    ChatUtils.sendPlayerMsg(StringArgumentType.getString(context, "command"));
-                }
-            } else {
-                throw SWARM_NOT_ACTIVE.create();
+            case "goto" -> {
+                if (!swarm.isActive()) { error("The swarm module must be active to use this command."); return; }
+                if (args.size() < 3) { error("Usage: .swarm goto <x> <z>"); return; }
+                if (swarm.isHost()) swarm.host.sendMessage(label + " " + String.join(" ", args));
+                else if (swarm.isWorker()) PathManagers.get().moveTo(new BlockPos(Integer.parseInt(args.get(1)), 0, Integer.parseInt(args.get(2))), true);
             }
-            return SINGLE_SUCCESS;
-        })));
+            case "stop" -> {
+                if (!swarm.isActive()) { error("The swarm module must be active to use this command."); return; }
+                if (swarm.isHost()) swarm.host.sendMessage(label + " " + String.join(" ", args));
+                else if (swarm.isWorker()) PathManagers.get().stop();
+            }
+            case "exec" -> {
+                if (!swarm.isActive()) { error("The swarm module must be active to use this command."); return; }
+                if (args.size() < 2) { error("Usage: .swarm exec <command...>"); return; }
+                String cmd = String.join(" ", args.subList(1, args.size()));
+                if (swarm.isHost()) swarm.host.sendMessage(".swarm exec " + cmd);
+                else if (swarm.isWorker()) ChatUtils.sendPlayerMsg(cmd);
+            }
+            case "scatter" -> {
+                if (!swarm.isActive()) { error("The swarm module must be active to use this command."); return; }
+                if (args.size() < 2) { error("Usage: .swarm scatter <radius>"); return; }
+                int radius = Integer.parseInt(args.get(1));
+                if (swarm.isHost()) swarm.host.sendMessage(label + " " + String.join(" ", args));
+                else if (swarm.isWorker()) scatter(radius);
+            }
+            default -> error("Unknown swarm subcommand (highlight)%s(default).", sub);
+        }
     }
 
     private void scatter(int radius) {

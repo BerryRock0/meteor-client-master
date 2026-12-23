@@ -5,7 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.world.entity.player.Input;
@@ -15,12 +14,4 @@ public class DismountCommand extends Command {
         super("dismount", "Dismounts you from entity you are riding.");
     }
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.executes(_ -> {
-            Input sneak = new Input(false, false, false, false, false, true, false);
-            mc.getConnection().send(new ServerboundPlayerInputPacket(sneak));
-            return SINGLE_SUCCESS;
-        });
-    }
 }

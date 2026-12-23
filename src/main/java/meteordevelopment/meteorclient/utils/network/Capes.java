@@ -172,7 +172,7 @@ public class Capes {
         }
 
         public void register() {
-            Vanilla.registerTexture(identifier, Vanilla.createTexture(() -> "cape", img));
+            meteordevelopment.meteorclient.renderer.Graphics.registerTexture(identifier, meteordevelopment.meteorclient.renderer.Graphics.createTexture(() -> "cape", img));
             img = null;
 
             downloading = false;

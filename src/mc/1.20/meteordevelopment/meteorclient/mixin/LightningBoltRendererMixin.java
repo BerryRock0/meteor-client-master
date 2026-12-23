@@ -7,7 +7,6 @@ package meteordevelopment.meteorclient.mixin;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.world.Ambience;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.renderer.entity.LightningBoltRenderer;
 import org.joml.Matrix4fc;

@@ -5,8 +5,6 @@
 
 package meteordevelopment.meteorclient.mixin;
 
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.world.AutoSmelter;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
@@ -19,12 +17,5 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class AbstractFurnaceScreenMixin<T extends AbstractFurnaceMenu> extends AbstractContainerScreen<T> implements RecipeUpdateListener {
     public AbstractFurnaceScreenMixin(T container, Inventory playerInventory, Component name) {
         super(container, playerInventory, name);
-    }
-
-    @Override
-    public void containerTick() {
-        super.containerTick();
-
-        if (Modules.get().isActive(AutoSmelter.class)) Modules.get().get(AutoSmelter.class).tick(menu);
     }
 }

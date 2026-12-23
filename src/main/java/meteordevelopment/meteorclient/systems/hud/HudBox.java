@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.hud;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -140,24 +141,28 @@ public class HudBox implements ISerializable<HudBox> {
     // Serialization
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("x-anchor", xAnchor.name());
-        tag.putString("y-anchor", yAnchor.name());
-        tag.putInt("x", x);
-        tag.putInt("y", y);
+    @Override
+    public HudBox fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("x-anchor", xAnchor.name());
+        json.addProperty("y-anchor", yAnchor.name());
+        json.addProperty("x", x);
+        json.addProperty("y", y);
+        return json;
     }
 
     @Override
-    public HudBox fromTag(CompoundTag tag) {
-        if (Nbt.string(tag, "x-anchor").isPresent()) xAnchor = XAnchor.valueOf(Nbt.string(tag, "x-anchor").get());
-        if (Nbt.string(tag, "y-anchor").isPresent()) yAnchor = YAnchor.valueOf(Nbt.string(tag, "y-anchor").get());
-        if (Nbt.integer(tag, "x").isPresent()) x = Nbt.integer(tag, "x").get();
-        if (Nbt.integer(tag, "y").isPresent()) y = Nbt.integer(tag, "y").get();
-
+    public HudBox fromJson(JsonObject json) {
+        if (json == null) return this;
+        try { if (json.has("x-anchor")) xAnchor = XAnchor.valueOf(json.get("x-anchor").getAsString()); } catch (Exception ignored) {}
+        try { if (json.has("y-anchor")) yAnchor = YAnchor.valueOf(json.get("y-anchor").getAsString()); } catch (Exception ignored) {}
+        if (json.has("x")) x = json.get("x").getAsInt();
+        if (json.has("y")) y = json.get("y").getAsInt();
         return this;
     }
 }

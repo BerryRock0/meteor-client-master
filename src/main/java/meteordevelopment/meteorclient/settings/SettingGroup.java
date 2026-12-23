@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.settings;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
@@ -59,31 +62,41 @@ public class SettingGroup implements ISerializable<SettingGroup>, Iterable<Setti
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("name", name);
-        tag.putBoolean("sectionExpanded", sectionExpanded);
+    @Override
+    public SettingGroup fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        ListTag settingsTag = new ListTag();
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("name", name);
+        json.addProperty("sectionExpanded", sectionExpanded);
+
+        JsonArray settingsJson = new JsonArray();
         for (Setting<?> setting : this) {
-            if (setting.wasChanged()) settingsTag.add(setting.toTag());
+            if (setting.wasChanged()) {
+                JsonObject s = setting.toJson();
+                if (s != null) settingsJson.add(s);
+            }
         }
-        if (!settingsTag.isEmpty()) tag.put("settings", settingsTag);
-
-        return tag;
+        if (!settingsJson.isEmpty()) json.add("settings", settingsJson);
+        return json;
     }
 
     @Override
-    public SettingGroup fromTag(CompoundTag tag) {
-        sectionExpanded = Nbt.getBooleanOr(tag, "sectionExpanded", false);
+    public SettingGroup fromJson(JsonObject json) {
+        if (json == null) return this;
+        sectionExpanded = json.has("sectionExpanded") && json.get("sectionExpanded").getAsBoolean();
 
-        ListTag settingsTag = Nbt.getListOrEmpty(tag, "settings");
-        for (Tag t : settingsTag) {
-            CompoundTag settingTag = (CompoundTag) t;
-
-            Setting<?> setting = get(Nbt.getStringOr(settingTag, "name", ""));
-            if (setting != null) setting.fromTag(settingTag);
+        if (!json.has("settings") || !json.get("settings").isJsonArray()) return this;
+        JsonArray settingsJson = json.getAsJsonArray("settings");
+        for (JsonElement el : settingsJson) {
+            if (!el.isJsonObject()) continue;
+            JsonObject settingJson = el.getAsJsonObject();
+            String settingName = settingJson.has("name") ? settingJson.get("name").getAsString() : "";
+            Setting<?> setting = get(settingName);
+            if (setting != null) setting.fromJson(settingJson);
         }
 
         return this;

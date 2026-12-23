@@ -7,22 +7,14 @@ package meteordevelopment.meteorclient.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.render.Xray;
-import meteordevelopment.meteorclient.systems.modules.world.Ambience;
-import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.level.material.FluidState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -30,55 +22,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FluidRenderer.class)
 public abstract class FluidRendererMixin {
-    @Unique
-    private static final ThreadLocal<Integer> ALPHAS = ThreadLocal.withInitial(() -> -1);
-    @Unique
-    private static final ThreadLocal<Boolean> AMBIENT = ThreadLocal.withInitial(() -> false);
-    @Unique
-    private static final ThreadLocal<Boolean> FORCE_XRAY_FLUID_SIDES = ThreadLocal.withInitial(() -> false);
-    @Unique
-    private Xray xray;
-    @Unique
-    private Ambience ambience;
-
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void onInit(CallbackInfo ci)
-    {
-        xray = Modules.get().get(Xray.class);
-        ambience = Modules.get().get(Ambience.class);
+    private void onInit(CallbackInfo ci) {
     }
 
     @Inject(method = "tesselate", at = @At("HEAD"), cancellable = true)
-    private void onTesselate(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState, CallbackInfo ci)
-    {
-        AMBIENT.set(ambience.isActive() && ambience.customLavaColor.get() && fluidState.is(FluidTags.LAVA));
-
-        // Xray and Wallhack
-        int alpha = Xray.getFluidAlpha(fluidState, pos);
-
-        if (alpha == 0)
-        {
-            FORCE_XRAY_FLUID_SIDES.set(false);
-            ci.cancel();
-            return;
-        }
-
-        ALPHAS.set(alpha);
-        FORCE_XRAY_FLUID_SIDES.set(xray.isActive());
+    private void onTesselate(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState, CallbackInfo ci) {
     }
 
     @WrapOperation(
         method = "tesselate",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidRenderer;isFaceOccludedByNeighbor(Lnet/minecraft/core/Direction;FLnet/minecraft/world/level/block/state/BlockState;)Z")
     )
-    private boolean onIsFaceOccludedByNeighbor(Direction direction, float height, BlockState neighborState, Operation<Boolean> original)
-    {
-        boolean occluded = original.call(direction, height, neighborState);
-
-        if (!occluded) return false;
-        if (direction.getAxis().isVertical()) return true;
-        if (!FORCE_XRAY_FLUID_SIDES.get()) return true;
-        return !xray.isBlocked(neighborState.getBlock(), null);
+    private boolean onIsFaceOccludedByNeighbor(Direction direction, float height, BlockState neighborState, Operation<Boolean> original) {
+        return original.call(direction, height, neighborState);
     }
 
     @ModifyArg(
@@ -86,18 +43,7 @@ public abstract class FluidRendererMixin {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidRenderer$Output;put(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;III)V"),
         index = 0
     )
-    private ChunkSectionLayer onPutLayer(ChunkSectionLayer layer)
-    {
-        int alpha = ALPHAS.get();
-        if (alpha > 0 && alpha < 255) return ChunkSectionLayer.TRANSLUCENT;
-
-        if (AMBIENT.get())
-        {
-            int a = ambience.lavaColor.get().a;
-            if (ambience.isActive() && ambience.customLavaColor.get() && a > 0 && a < 255)
-                return ChunkSectionLayer.TRANSLUCENT;
-        }
-
+    private ChunkSectionLayer onPutLayer(ChunkSectionLayer layer) {
         return layer;
     }
 
@@ -106,20 +52,7 @@ public abstract class FluidRendererMixin {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidRenderer$Output;put(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;III)V"),
         index = 6
     )
-    private int onPutColor(int color) 
-    {
-        int alpha = ALPHAS.get();
-
-        if (AMBIENT.get())
-        {
-            Color c = Modules.get().get(Ambience.class).lavaColor.get();
-            return ARGB.color(alpha != -1 ? alpha : c.a, c.r, c.g, c.b);
-        }
-
-        if (alpha != -1)
-            return ARGB.color(alpha, ARGB.red(color), ARGB.green(color), ARGB.blue(color));
-
-
+    private int onPutColor(int color) {
         return color;
     }
 }

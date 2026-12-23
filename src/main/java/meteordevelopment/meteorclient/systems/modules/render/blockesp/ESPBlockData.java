@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.modules.render.blockesp;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -17,7 +18,6 @@ import meteordevelopment.meteorclient.settings.IBlockData;
 import meteordevelopment.meteorclient.settings.IGeneric;
 import meteordevelopment.meteorclient.utils.misc.IChangeable;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Block;
 
 public class ESPBlockData implements IGeneric<ESPBlockData>, IChangeable, IBlockData<ESPBlockData> {
@@ -84,32 +84,32 @@ public class ESPBlockData implements IGeneric<ESPBlockData>, IChangeable, IBlock
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public net.minecraft.nbt.CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("shapeMode", shapeMode.name());
-        tag.put("lineColor", lineColor.toTag());
-        tag.put("sideColor", sideColor.toTag());
+    @Override
+    public ESPBlockData fromTag(net.minecraft.nbt.CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        tag.putBoolean("tracer", tracer);
-        tag.put("tracerColor", tracerColor.toTag());
-
-        tag.putBoolean("changed", changed);
-
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("shapeMode", shapeMode.name());
+        JsonObject lc = lineColor.toJson(); if (lc != null) json.add("lineColor", lc);
+        JsonObject sc = sideColor.toJson(); if (sc != null) json.add("sideColor", sc);
+        json.addProperty("tracer", tracer);
+        JsonObject tc = tracerColor.toJson(); if (tc != null) json.add("tracerColor", tc);
+        json.addProperty("changed", changed);
+        return json;
     }
 
     @Override
-    public ESPBlockData fromTag(CompoundTag tag) {
-        shapeMode = ShapeMode.valueOf(Nbt.getStringOr(tag, "shapeMode", ""));
-        lineColor.fromTag(Nbt.getCompoundOrEmpty(tag, "lineColor"));
-        sideColor.fromTag(Nbt.getCompoundOrEmpty(tag, "sideColor"));
-
-        tracer = Nbt.getBooleanOr(tag, "tracer", false);
-        tracerColor.fromTag(Nbt.getCompoundOrEmpty(tag, "tracerColor"));
-
-        changed = Nbt.getBooleanOr(tag, "changed", false);
-
+    public ESPBlockData fromJson(JsonObject json) {
+        if (json == null) return this;
+        try { if (json.has("shapeMode")) shapeMode = ShapeMode.valueOf(json.get("shapeMode").getAsString()); } catch (Exception ignored) {}
+        if (json.has("lineColor") && json.get("lineColor").isJsonObject()) lineColor.fromJson(json.getAsJsonObject("lineColor"));
+        if (json.has("sideColor") && json.get("sideColor").isJsonObject()) sideColor.fromJson(json.getAsJsonObject("sideColor"));
+        if (json.has("tracer")) tracer = json.get("tracer").getAsBoolean();
+        if (json.has("tracerColor") && json.get("tracerColor").isJsonObject()) tracerColor.fromJson(json.getAsJsonObject("tracerColor"));
+        if (json.has("changed")) changed = json.get("changed").getAsBoolean();
         return this;
     }
 }

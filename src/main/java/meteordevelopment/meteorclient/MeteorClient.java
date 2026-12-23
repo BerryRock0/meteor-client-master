@@ -7,8 +7,6 @@ package meteordevelopment.meteorclient;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
 
-import meteordevelopment.meteorclient.addons.AddonManager;
-import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.compat.Compat;
 import meteordevelopment.meteorclient.compat.ScreenKind;
 import meteordevelopment.meteorclient.events.game.OpenScreenEvent;
@@ -60,7 +58,6 @@ public class MeteorClient implements ClientModInitializer {
     public static final String BUILD_NUMBER;
 
     public static MeteorClient INSTANCE;
-    public static MeteorAddon ADDON;
 
     public static Minecraft mc;
     public static final IEventBus EVENT_BUS = new EventBus();
@@ -68,6 +65,13 @@ public class MeteorClient implements ClientModInitializer {
     public static final Logger LOG;
 
     static {
+        EVENT_BUS.registerLambdaFactory("meteordevelopment.meteorclient", (lookupInMethod, klass) -> {
+            try {
+                return (java.lang.invoke.MethodHandles.Lookup) lookupInMethod.invoke(null, klass, java.lang.invoke.MethodHandles.lookup());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
         MOD_META = FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow().getMetadata();
 
         NAME = MOD_META.getName();
@@ -95,8 +99,6 @@ public class MeteorClient implements ClientModInitializer {
         // Load the Minecraft version compatibility layer
         Compat.init();
 
-        // Boot the vendored ViaVersion engine for cross-version server connections
-        meteordevelopment.meteorclient.mcintegration.MeteorVia.init();
 
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             LOG.info("Force loading mixins");
@@ -110,18 +112,6 @@ public class MeteorClient implements ClientModInitializer {
             FOLDER.getParentFile().mkdirs();
             FOLDER.mkdir();
         }
-
-        // Register addons
-        AddonManager.init();
-
-        // Register event handlers
-        AddonManager.ADDONS.forEach(addon -> {
-            try {
-                EVENT_BUS.registerLambdaFactory(addon.getPackage(), (lookupInMethod, klass) -> (MethodHandles.Lookup) lookupInMethod.invoke(null, klass, MethodHandles.lookup()));
-            } catch (AbstractMethodError e) {
-                throw new RuntimeException("Addon \"%s\" is too old and cannot be ran.".formatted(addon.name), e);
-            }
-        });
 
         // Register init classes
         ReflectInit.registerPackages();
@@ -137,9 +127,6 @@ public class MeteorClient implements ClientModInitializer {
 
         // Subscribe after systems are loaded
         EVENT_BUS.subscribe(this);
-
-        // Initialise addons
-        AddonManager.ADDONS.forEach(MeteorAddon::onInitialize);
 
         // Sort modules after addons have added their own
         Modules.get().sortModules();
@@ -158,11 +145,67 @@ public class MeteorClient implements ClientModInitializer {
         }));
     }
 
+    private boolean rightShiftDown;
+    private boolean escapeDown;
+    private boolean loggedInWorldTick;
+    private boolean loggedGuiReady;
+
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (Compat.get().currentScreenKind() == ScreenKind.NONE && Vanilla.overlay() == null && KeyBinds.OPEN_COMMANDS.consumeClick()) {
-            Vanilla.setScreen(Vanilla.chatScreen(Config.get().prefix.get(), true));
+        if (!loggedInWorldTick && Utils.canUpdate()) {
+            loggedInWorldTick = true;
+            LOG.info("[Meteor Debug] In-world tick running, screenKind={}, canOpenGui={}, overlay={}, screen={}",
+                Compat.get().currentScreenKind(), Utils.canOpenGui(), Vanilla.overlay(), Vanilla.screen());
         }
+
+        if (!loggedGuiReady && Utils.canOpenGui()) {
+            loggedGuiReady = true;
+            LOG.info("[Meteor Debug] GUI ready, screenKind={}, canOpenGui={}, overlay={}, screen={}",
+                Compat.get().currentScreenKind(), Utils.canOpenGui(), Vanilla.overlay(), Vanilla.screen());
+        }
+
+        // Fallback: close Meteor GUI on Escape in 26.4 if screen key dispatch is inconsistent.
+        if (Vanilla.screen() instanceof WidgetScreen ws) {
+            boolean esc = Vanilla.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+            if (esc && !escapeDown) ws.onClose();
+            escapeDown = esc;
+        } else {
+            escapeDown = false;
+        }
+
+        try {
+            Class.forName("meteordevelopment.meteorclient.mc.KeyboardInputPoll").getMethod("poll").invoke(null);
+        } catch (Throwable ignored) {}
+
+
+        if (Compat.get().currentScreenKind() == ScreenKind.NONE && Vanilla.overlay() == null) {
+            if (KeyBinds.OPEN_COMMANDS.consumeClick()) {
+                Vanilla.setScreen(Vanilla.chatScreen(Config.get().prefix.get(), true));
+                return;
+            }
+
+            // Fallback for 26.4 key event/mapping mismatches.
+            if (KeyBinds.OPEN_GUI.consumeClick()) {
+                toggleGui();
+                return;
+            }
+        } else {
+            rightShiftDown = false;
+        }
+
+        boolean down = Vanilla.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);
+        if (down && !rightShiftDown) {
+            LOG.info("[Meteor Debug] Raw RSHIFT press detected, canOpenGui={}, screenKind={}, screen={}, overlay={}",
+                Utils.canOpenGui(), Compat.get().currentScreenKind(), Vanilla.screen(), Vanilla.overlay());
+            if (Utils.canOpenGui()) {
+                try {
+                    Tabs.get().getFirst().openScreen(GuiThemes.get());
+                } catch (Throwable t) {
+                    LOG.error("[Meteor Debug] Failed to open GUI", t);
+                }
+            }
+        }
+        rightShiftDown = down;
     }
 
     @EventHandler

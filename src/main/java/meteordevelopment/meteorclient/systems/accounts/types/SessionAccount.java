@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.accounts.types;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -29,18 +30,23 @@ public class SessionAccount extends Account<SessionAccount> implements TokenAcco
     }
 
     @Override
-    public SessionAccount fromTag(CompoundTag tag) {
-        super.fromTag(tag);
+    public SessionAccount fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        accessToken = Nbt.getStringOr(tag, "token", "");
-        return this;
+    @Override
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = super.toJson();
+        json.addProperty("token", accessToken);
+        return json;
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = super.toTag();
-        tag.putString("token", accessToken);
-        return tag;
+    public SessionAccount fromJson(JsonObject json) {
+        super.fromJson(json);
+        accessToken = json != null && json.has("token") ? json.get("token").getAsString() : "";
+        return this;
     }
 
     @Override

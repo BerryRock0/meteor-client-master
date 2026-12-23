@@ -5,12 +5,12 @@
 
 package meteordevelopment.meteorclient.gui;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.gui.renderer.packer.GuiTexture;
 import meteordevelopment.meteorclient.gui.screens.ModuleScreen;
 import meteordevelopment.meteorclient.gui.screens.ModulesScreen;
-import meteordevelopment.meteorclient.gui.screens.NotebotSongsScreen;
 import meteordevelopment.meteorclient.gui.screens.accounts.AccountsScreen;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
 import meteordevelopment.meteorclient.gui.utils.CharFilter;
@@ -267,11 +267,6 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
     public WidgetScreen accountsScreen() {
         return new AccountsScreen(this);
     }
-
-    public NotebotSongsScreen notebotSongs() {
-        return new NotebotSongsScreen(this);
-    }
-
     // Colors
 
     public abstract Color textColor();
@@ -353,31 +348,38 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
     // Saving / Loading
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("name", name);
-        tag.put("settings", settings.toTag());
+    @Override
+    public GuiTheme fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        CompoundTag configs = new CompoundTag();
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("name", name);
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+
+        JsonObject configs = new JsonObject();
         for (var entry : windowConfigs.entrySet()) {
-            configs.put(entry.getKey(), entry.getValue().toTag());
+            JsonObject c = entry.getValue().toJson();
+            if (c != null) configs.add(entry.getKey(), c);
         }
-        tag.put("windowConfigs", configs);
-
-        return tag;
+        json.add("windowConfigs", configs);
+        return json;
     }
 
     @Override
-    public GuiTheme fromTag(CompoundTag tag) {
-        Nbt.compound(tag, "settings").ifPresent(settings::fromTag);
+    public GuiTheme fromJson(JsonObject json) {
+        if (json == null) return this;
+        if (json.has("settings") && json.get("settings").isJsonObject()) settings.fromJson(json.getAsJsonObject("settings"));
 
-        Nbt.compound(tag, "windowConfigs").ifPresent(configs -> {
-            for (String id : Nbt.keys(configs)) {
-                windowConfigs.put(id, new WindowConfig().fromTag(Nbt.compound(configs, id).get()));
+        if (json.has("windowConfigs") && json.get("windowConfigs").isJsonObject()) {
+            JsonObject configs = json.getAsJsonObject("windowConfigs");
+            for (String id : configs.keySet()) {
+                if (configs.get(id).isJsonObject()) windowConfigs.put(id, new WindowConfig().fromJson(configs.getAsJsonObject(id)));
             }
-        });
-
+        }
         return this;
     }
 }

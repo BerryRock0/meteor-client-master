@@ -5,7 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.renderer.Fonts;
 import meteordevelopment.meteorclient.systems.Systems;
@@ -19,17 +18,13 @@ public class ReloadCommand extends Command {
         super("reload", "Reloads many systems.");
     }
 
+
     @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.executes(_ -> {
-            warning("Reloading systems, this may take a while.");
-
-            Systems.load();
-            Capes.init();
-            Fonts.refresh();
-            MeteorExecutor.execute(() -> Friends.get().forEach(Friend::updateInfo));
-
-            return SINGLE_SUCCESS;
-        });
+    public void run(String label, java.util.List<String> args) throws Exception {
+        warning("Reloading systems, this may take a while.");
+        Systems.load();
+        Capes.init();
+        Fonts.refresh();
+        MeteorExecutor.execute(() -> Friends.get().forEach(Friend::updateInfo));
     }
 }

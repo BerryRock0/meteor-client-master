@@ -281,7 +281,7 @@ public class TunnelESP extends Module {
                 if (connected.get()) {
                     for (Direction dir : DIRECTIONS) {
                         if (chunkContains(this, x + dir.getStepX(), y, z + dir.getStepZ()))
-                            excludeDir |= Dir.get(dir);
+                            excludeDir |= meteordevelopment.meteorclient.mc.McWorld.dir(dir);
                     }
                 }
 

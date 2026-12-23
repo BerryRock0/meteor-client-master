@@ -5,8 +5,6 @@
 
 package meteordevelopment.meteorclient.systems.modules;
 
-import meteordevelopment.meteorclient.addons.AddonManager;
-import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.utils.render.DisplayItemUtils;
 import meteordevelopment.meteorclient.mc.Items;
 
@@ -32,9 +30,6 @@ public class Categories
         Modules.registerCategory(Render);
         Modules.registerCategory(World);
         Modules.registerCategory(Misc);
-
-        // Addons
-        AddonManager.ADDONS.forEach(MeteorAddon::onRegisterCategories);
 
         REGISTERING = false;
     }

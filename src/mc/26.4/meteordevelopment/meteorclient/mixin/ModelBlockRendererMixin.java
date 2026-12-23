@@ -8,7 +8,6 @@ package meteordevelopment.meteorclient.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import meteordevelopment.meteorclient.mc.Vanilla;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.render.Xray;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockQuadOutput;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
@@ -35,10 +34,6 @@ public abstract class ModelBlockRendererMixin {
 
     @Inject(method = {"tesselateFlat", "tesselateAmbientOcclusion"}, at = @At("HEAD"), cancellable = true)
     private void tesselate$xray(BlockQuadOutput output, float x, float y, float z, List<BlockStateModelPart> parts, BlockAndTintGetter level, BlockState state, BlockPos pos, CallbackInfo ci) {
-        int alpha = Xray.getAlpha(state, pos);
-
-        if (alpha == 0) ci.cancel();
-        else ALPHAS.set(alpha);
     }
 
     @ModifyArg(
@@ -86,12 +81,6 @@ public abstract class ModelBlockRendererMixin {
 
     @ModifyReturnValue(method = "shouldRenderFace", at = @At("RETURN"))
     private static boolean shouldRenderFace$xray(boolean original, BlockAndTintGetter level, BlockState state, Direction direction, BlockPos neighborPos) {
-        Xray xray = Modules.get().get(Xray.class);
-
-        if (xray.isActive()) {
-            return xray.modifyDrawSide(state, level, neighborPos.relative(direction.getOpposite()), direction, original);
-        }
-
         return original;
     }
 }

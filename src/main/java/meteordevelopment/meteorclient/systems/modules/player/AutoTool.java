@@ -11,7 +11,6 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.render.Xray;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.misc.ListMode;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
@@ -237,7 +236,17 @@ public class AutoTool extends Module {
 
     private static boolean isFortunable(Block block) {
         if (block == Blocks.ANCIENT_DEBRIS) return false;
-        return Xray.ORES.contains(block) || block instanceof CropBlock;
+        return block instanceof CropBlock
+            || block == Blocks.COAL_ORE || block == Blocks.DEEPSLATE_COAL_ORE
+            || block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE
+            || block == Blocks.COPPER_ORE || block == Blocks.DEEPSLATE_COPPER_ORE
+            || block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE
+            || block == Blocks.NETHER_GOLD_ORE
+            || block == Blocks.REDSTONE_ORE || block == Blocks.DEEPSLATE_REDSTONE_ORE
+            || block == Blocks.LAPIS_ORE || block == Blocks.DEEPSLATE_LAPIS_ORE
+            || block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE
+            || block == Blocks.EMERALD_ORE || block == Blocks.DEEPSLATE_EMERALD_ORE
+            || block == Blocks.NETHER_QUARTZ_ORE;
     }
 
     public enum EnchantPreference {

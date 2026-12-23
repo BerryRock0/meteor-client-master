@@ -5,8 +5,6 @@
 
 package meteordevelopment.meteorclient.utils.world;
 
-import net.minecraft.core.Direction;
-
 public class Dir {
     public static final byte UP = 1 << 1;
     public static final byte DOWN = 1 << 2;
@@ -16,17 +14,6 @@ public class Dir {
     public static final byte EAST = 1 << 6;
 
     private Dir() {
-    }
-
-    public static byte get(Direction dir) {
-        return switch (dir) {
-            case UP -> UP;
-            case DOWN -> DOWN;
-            case NORTH -> NORTH;
-            case SOUTH -> SOUTH;
-            case WEST -> WEST;
-            case EAST -> EAST;
-        };
     }
 
     public static boolean is(int dir, byte idk) {

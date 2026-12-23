@@ -5,8 +5,6 @@
 
 package net.minecraft.resources;
 
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.DataResult;
 import net.minecraft.IdentifierException;
 
@@ -52,14 +50,11 @@ public class Identifier extends ResourceLocation {
         return new Identifier(namespace, path);
     }
 
-    public static Identifier read(com.mojang.brigadier.StringReader reader) {
         return Identifier.parse(reader.readUnquotedString());
     }
 
 
-    public static Identifier readNonEmpty(StringReader reader) throws CommandSyntaxException {
         Identifier result = read(reader);
-        if (result.getPath().isEmpty()) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().createWithContext(reader);
         return result;
     }
 

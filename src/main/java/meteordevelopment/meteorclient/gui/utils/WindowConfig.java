@@ -5,9 +5,9 @@
 
 package meteordevelopment.meteorclient.gui.utils;
 
-import meteordevelopment.meteorclient.mc.Nbt;
-
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
+import meteordevelopment.meteorclient.utils.misc.NbtUtils;
 import net.minecraft.nbt.CompoundTag;
 
 public class WindowConfig implements ISerializable<WindowConfig> {
@@ -19,21 +19,29 @@ public class WindowConfig implements ISerializable<WindowConfig> {
 
     @Override
     public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
-
-        tag.putBoolean("expanded", expanded);
-        tag.putDouble("x", x);
-        tag.putDouble("y", y);
-
-        return tag;
+        return NbtUtils.jsonToNbt(toJson());
     }
 
     @Override
     public WindowConfig fromTag(CompoundTag tag) {
-        Nbt.bool(tag, "expanded").ifPresent(bool -> expanded = bool);
-        Nbt.decimal(tag, "x").ifPresent(x1 -> x = x1);
-        Nbt.decimal(tag, "y").ifPresent(y1 -> y = y1);
+        return fromJson(NbtUtils.nbtToJson(tag));
+    }
 
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("expanded", expanded);
+        json.addProperty("x", x);
+        json.addProperty("y", y);
+        return json;
+    }
+
+    @Override
+    public WindowConfig fromJson(JsonObject json) {
+        if (json == null) return this;
+        if (json.has("expanded")) expanded = json.get("expanded").getAsBoolean();
+        if (json.has("x")) x = json.get("x").getAsDouble();
+        if (json.has("y")) y = json.get("y").getAsDouble();
         return this;
     }
 }

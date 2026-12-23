@@ -19,8 +19,6 @@ import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.modes.B
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.modes.Packet;
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.modes.Pitch40;
 import meteordevelopment.meteorclient.systems.modules.movement.elytrafly.modes.Vanilla;
-import meteordevelopment.meteorclient.systems.modules.player.ChestSwap;
-import meteordevelopment.meteorclient.systems.modules.player.Rotation;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
 import meteordevelopment.meteorclient.utils.misc.MathUtils;
 import meteordevelopment.orbit.EventHandler;
@@ -215,10 +213,10 @@ public class ElytraFly extends Module {
         .build()
     );
 
-    public final Setting<Rotation.LockMode> yawLockMode = sgGeneral.add(new EnumSetting.Builder<Rotation.LockMode>()
+    public final Setting<LockMode> yawLockMode = sgGeneral.add(new EnumSetting.Builder<LockMode>()
         .name("yaw-lock")
         .description("Whether to enable yaw lock or not")
-        .defaultValue(Rotation.LockMode.Smart)
+        .defaultValue(LockMode.Smart)
         .visible(() -> flightMode.get() == ElytraFlightModes.Bounce)
         .build()
     );
@@ -229,7 +227,7 @@ public class ElytraFly extends Module {
         .defaultValue(0)
         .range(0, 360)
         .sliderRange(0, 360)
-        .visible(() -> flightMode.get() == ElytraFlightModes.Bounce && yawLockMode.get() == Rotation.LockMode.Simple)
+        .visible(() -> flightMode.get() == ElytraFlightModes.Bounce && yawLockMode.get() == LockMode.Simple)
         .build()
     );
 
@@ -374,21 +372,11 @@ public class ElytraFly extends Module {
     @Override
     public void onActivate() {
         currentMode.onActivate();
-        if ((chestSwap.get() == ChestSwapMode.Always || chestSwap.get() == ChestSwapMode.WaitForGround)
-            && mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() != Items.ELYTRA && isActive()) {
-            Modules.get().get(ChestSwap.class).swap();
-        }
     }
 
     @Override
     public void onDeactivate() {
         if (autoPilot.get()) mc.options.keyUp.setDown(false);
-
-        if (chestSwap.get() == ChestSwapMode.Always && mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.ELYTRA) {
-            Modules.get().get(ChestSwap.class).swap();
-        } else if (chestSwap.get() == ChestSwapMode.WaitForGround) {
-            enableGroundListener();
-        }
 
         if (mc.player.isFallFlying() && instaDrop.get()) {
             enableInstaDropListener();
@@ -526,12 +514,6 @@ public class ElytraFly extends Module {
     private class StaticGroundListener {
         @EventHandler
         private void chestSwapGroundListener(PlayerMoveEvent event) {
-            if (mc.player != null && mc.player.onGround()) {
-                if (mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.ELYTRA) {
-                    Modules.get().get(ChestSwap.class).swap();
-                    disableGroundListener();
-                }
-            }
         }
     }
 
@@ -571,6 +553,12 @@ public class ElytraFly extends Module {
     @Override
     public String getInfoString() {
         return currentMode.getHudString();
+    }
+
+    public enum LockMode {
+        None,
+        Smart,
+        Simple
     }
 
     public enum ChestSwapMode {

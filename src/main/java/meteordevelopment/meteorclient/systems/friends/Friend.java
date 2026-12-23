@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.friends;
 
+import com.google.gson.JsonObject;
 import com.mojang.util.UndashedUuid;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
@@ -91,17 +92,22 @@ public class Friend implements ISerializable<Friend>, Comparable<Friend> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("name", name);
-        if (id != null) tag.putString("id", UndashedUuid.toString(id));
+    @Override
+    public Friend fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("name", name);
+        if (id != null) json.addProperty("id", UndashedUuid.toString(id));
+        return json;
     }
 
     @Override
-    public Friend fromTag(CompoundTag tag) {
+    public Friend fromJson(JsonObject json) {
+        // Friend instances are loaded by Friends system; keep no-op for symmetry.
         return this;
     }
 

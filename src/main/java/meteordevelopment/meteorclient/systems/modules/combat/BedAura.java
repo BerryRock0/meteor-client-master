@@ -256,22 +256,23 @@ public class BedAura extends Module {
 
             for (CardinalDirection dir : CardinalDirection.values()) {
                 if (strictDirection.get()
-                    && dir.toDirection() != mc.player.getDirection()
-                    && dir.toDirection().getOpposite() != mc.player.getDirection()) continue;
+                    && meteordevelopment.meteorclient.mc.McWorld.toDirection(dir) != mc.player.getDirection()
+                    && meteordevelopment.meteorclient.mc.McWorld.toDirection(dir).getOpposite() != mc.player.getDirection()) continue;
 
                 BlockPos centerPos = target.blockPosition().above(i);
 
                 float headSelfDamage = DamageUtils.bedDamage(mc.player, Utils.vec3(centerPos));
-                float offsetSelfDamage = DamageUtils.bedDamage(mc.player, Utils.vec3(centerPos.relative(dir.toDirection())));
+                float offsetSelfDamage = DamageUtils.bedDamage(mc.player, Utils.vec3(centerPos.relative(meteordevelopment.meteorclient.mc.McWorld.toDirection(dir))));
 
                 if (mc.level.getBlockState(centerPos).canBeReplaced()
-                    && BlockUtils.canPlace(centerPos.relative(dir.toDirection()))
+                    && BlockUtils.canPlace(centerPos.relative(meteordevelopment.meteorclient.mc.McWorld.toDirection(dir)))
                     && DamageUtils.bedDamage(target, Utils.vec3(centerPos)) >= minDamage.get()
                     && offsetSelfDamage < maxSelfDamage.get()
                     && headSelfDamage < maxSelfDamage.get()
                     && (!antiSuicide.get() || PlayerUtils.getTotalHealth() - headSelfDamage > 0)
                     && (!antiSuicide.get() || PlayerUtils.getTotalHealth() - offsetSelfDamage > 0)) {
-                    return centerPos.relative((direction = dir).toDirection());
+                    direction = dir;
+                    return centerPos.relative(meteordevelopment.meteorclient.mc.McWorld.toDirection(direction));
                 }
             }
         }

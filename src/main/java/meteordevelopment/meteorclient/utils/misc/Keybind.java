@@ -5,6 +5,10 @@
 
 package meteordevelopment.meteorclient.utils.misc;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -228,45 +232,49 @@ public class Keybind implements ISerializable<Keybind>, ICopyable<Keybind> {
 
     @Override
     public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
-
-        tag.putString("key", key.getName());
-
-        ListTag modifiersTag = new ListTag();
-        for (Modifier modifier : modifiers) {
-            modifiersTag.add(StringTag.valueOf(modifier.name()));
-        }
-        tag.put("modifiers", modifiersTag);
-
-        return tag;
+        return NbtUtils.jsonToNbt(toJson());
     }
 
     @Override
     public Keybind fromTag(CompoundTag tag) {
-        if (tag.contains("key")) {
-            // New format: key name + modifier enum names
+        return fromJson(NbtUtils.nbtToJson(tag));
+    }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("key", key.getName());
+        JsonArray modifiersTag = new JsonArray();
+        for (Modifier modifier : modifiers) modifiersTag.add(modifier.name());
+        json.add("modifiers", modifiersTag);
+        return json;
+    }
+
+    @Override
+    public Keybind fromJson(JsonObject json) {
+        if (json == null) return this;
+        if (json.has("key")) {
             try {
-                key = InputConstants.getKey(Nbt.getStringOr(tag, "key", ""));
+                key = InputConstants.getKey(json.get("key").getAsString());
             } catch (IllegalArgumentException e) {
                 key = InputConstants.UNKNOWN;
             }
 
             modifiers.clear();
-            ListTag modifiersTag = Nbt.getListOrEmpty(tag, "modifiers");
-            for (int i = 0; i < modifiersTag.size(); i++) {
-                try {
-                    modifiers.add(Modifier.valueOf(Nbt.listString(modifiersTag, i)));
-                } catch (IllegalArgumentException ignored) {}
+            if (json.has("modifiers") && json.get("modifiers").isJsonArray()) {
+                for (JsonElement el : json.getAsJsonArray("modifiers")) {
+                    try {
+                        if (el.isJsonPrimitive()) modifiers.add(Modifier.valueOf(el.getAsString()));
+                    } catch (IllegalArgumentException ignored) {}
+                }
             }
         } else {
-            // Legacy format: raw ints (GLFW)
-            boolean isKey = Nbt.getBooleanOr(tag, "isKey", true);
-            int value = Nbt.getIntOr(tag, "value", InputConstants.UNKNOWN.getValue());
-            int mods = Nbt.getIntOr(tag, "modifiers", 0);
-
+            // Legacy format
+            boolean isKey = !json.has("isKey") || json.get("isKey").getAsBoolean();
+            int value = json.has("value") ? json.get("value").getAsInt() : InputConstants.UNKNOWN.getValue();
+            int mods = json.has("modifiers") ? json.get("modifiers").getAsInt() : 0;
             set(isKey ? keyboard(value) : mouse(value), isKey ? Modifier.fromRawValue(mods) : Set.of());
         }
-
         return this;
     }
 

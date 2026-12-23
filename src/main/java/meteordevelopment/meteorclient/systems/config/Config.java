@@ -5,6 +5,10 @@
 
 package meteordevelopment.meteorclient.systems.config;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -184,6 +188,24 @@ public class Config extends System<Config> {
         .build()
     );
 
+    public final Setting<Integer> keyRepeatDelay = sgMisc.add(new IntSetting.Builder()
+        .name("key-repeat-delay")
+        .description("Delay before held key repeat starts in Meteor GUI (ms).")
+        .defaultValue(300)
+        .min(0)
+        .sliderRange(0, 1000)
+        .build()
+    );
+
+    public final Setting<Integer> keyRepeatInterval = sgMisc.add(new IntSetting.Builder()
+        .name("key-repeat-interval")
+        .description("Interval between held key repeats in Meteor GUI (ms).")
+        .defaultValue(50)
+        .min(1)
+        .sliderRange(1, 500)
+        .build()
+    );
+
     public List<String> dontShowAgainPrompts = new ArrayList<>();
 
     public Config() {
@@ -195,21 +217,34 @@ public class Config extends System<Config> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("version", MeteorClient.VERSION.toString());
-        tag.put("settings", settings.toTag());
-        tag.put("dontShowAgainPrompts", listToTag(dontShowAgainPrompts));
+    @Override
+    public Config fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("version", MeteorClient.VERSION.toString());
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+        JsonArray prompts = new JsonArray();
+        for (String item : dontShowAgainPrompts) prompts.add(item);
+        json.add("dontShowAgainPrompts", prompts);
+        return json;
     }
 
     @Override
-    public Config fromTag(CompoundTag tag) {
-        if (tag.contains("settings")) settings.fromTag(Nbt.getCompoundOrEmpty(tag, "settings"));
-        if (tag.contains("dontShowAgainPrompts")) dontShowAgainPrompts = listFromTag(tag, "dontShowAgainPrompts");
-
+    public Config fromJson(JsonObject json) {
+        if (json == null) return this;
+        if (json.has("settings") && json.get("settings").isJsonObject()) settings.fromJson(json.getAsJsonObject("settings"));
+        if (json.has("dontShowAgainPrompts") && json.get("dontShowAgainPrompts").isJsonArray()) {
+            dontShowAgainPrompts = new ArrayList<>();
+            for (JsonElement el : json.getAsJsonArray("dontShowAgainPrompts")) {
+                if (el.isJsonPrimitive()) dontShowAgainPrompts.add(el.getAsString());
+                else if (!el.isJsonNull()) dontShowAgainPrompts.add(el.toString());
+            }
+        }
         return this;
     }
 

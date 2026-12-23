@@ -11,7 +11,6 @@ import meteordevelopment.meteorclient.gui.GuiThemes;
 import meteordevelopment.meteorclient.gui.screens.ProtocolVersionScreen;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.player.NameProtect;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -56,7 +55,7 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
         super(title);
     }
 
-    @Inject(method = "repositionElements", at = @At("TAIL"))
+    @Inject(method = {"init", "repositionElements"}, at = @At("TAIL"))
     private void onInit(CallbackInfo ci) {
         textColor1 = Color.fromRGBA(255, 255, 255, 255);
         textColor2 = Color.fromRGBA(175, 175, 175, 255);
@@ -90,6 +89,7 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
         }
 
         positionButton(protocolVersion, Config.ButtonPosition.BottomLeft);
+        meteordevelopment.meteorclient.MeteorClient.LOG.info("[Meteor Debug] JoinMultiplayerScreenMixin applied, accountsVisible={}, anchor={}", accountsVisible, accountPos);
     }
 
     @Unique
@@ -122,6 +122,6 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
         int y = MARGIN;
 
         graphics.text(mc.font, loggedInAs, x, y, textColor1);
-        graphics.text(mc.font, Modules.get().get(NameProtect.class).getName(minecraft.getUser().getName()), x + loggedInAsLength, y, textColor2);
+        graphics.text(mc.font, minecraft.getUser().getName(), x + loggedInAsLength, y, textColor2);
     }
 }

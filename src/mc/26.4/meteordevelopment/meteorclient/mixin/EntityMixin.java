@@ -22,7 +22,6 @@ import meteordevelopment.meteorclient.systems.modules.render.ESP;
 import meteordevelopment.meteorclient.systems.modules.render.FreeLook;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
 import meteordevelopment.meteorclient.systems.modules.render.NoRender;
-import meteordevelopment.meteorclient.systems.modules.world.HighwayBuilder;
 import meteordevelopment.meteorclient.systems.modules.world.Telekinesis;
 import meteordevelopment.meteorclient.systems.modules.world.Damages;
 import meteordevelopment.meteorclient.utils.Utils;
@@ -66,12 +65,6 @@ public abstract class EntityMixin
 
     @Inject(method = {"onAboveBubbleColumn", "onInsideBubbleColumn"}, at = @At("HEAD"))
     private void onBubbleColumn(CallbackInfo ci) {
-        if ((Object) this != mc.player) return;
-
-        Jesus jesus = Modules.get().get(Jesus.class);
-        if (jesus.isActive()) {
-            jesus.isInBubbleColumn = true;
-        }
     }
 
     @ModifyExpressionValue(method = "updateSwimming", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isSprinting()Z"))
@@ -206,10 +199,6 @@ public abstract class EntityMixin
 
         if (freecam.isActive()) {
             freecam.changeLookDirection(xo * 0.15, yo * 0.15);
-            ci.cancel();
-        } else if (Modules.get().isActive(HighwayBuilder.class)) {
-            Camera camera = Vanilla.mainCamera();
-            ((ICamera) camera).meteor$setRot(Vanilla.cameraYRot(camera) + xo * 0.15, Vanilla.cameraXRot(camera) + yo * 0.15);
             ci.cancel();
         } else if (freeLook.cameraMode()) {
             freeLook.cameraYaw += (float) (xo / freeLook.sensitivity.get().floatValue());

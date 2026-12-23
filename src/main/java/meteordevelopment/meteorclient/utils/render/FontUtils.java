@@ -9,7 +9,6 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.renderer.Fonts;
 import meteordevelopment.meteorclient.renderer.text.*;
 import meteordevelopment.meteorclient.utils.files.ByteBufferUtils;
-import net.minecraft.util.Util;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.BufferUtils;
@@ -112,7 +111,7 @@ public final class FontUtils {
     }
 
     public static List<File> getUFontDirs() {
-        return switch (Util.getPlatform()) {
+        return switch (platform()) {
             case WINDOWS ->
                 List.of(new File(System.getProperty("user.home") + "\\AppData\\Local\\Microsoft\\Windows\\Fonts"));
             case OSX -> List.of(new File(System.getProperty("user.home") + "/Library/Fonts/"));
@@ -122,11 +121,21 @@ public final class FontUtils {
     }
 
     public static List<File> getSFontDirs() {
-        return switch (Util.getPlatform()) {
+        return switch (platform()) {
             case WINDOWS -> List.of(new File(System.getenv("SystemRoot") + "\\Fonts"));
             case OSX -> List.of(new File("/System/Library/Fonts/"));
             default -> List.of(new File("/usr/share/fonts/"));
         };
+    }
+
+    private enum Platform { WINDOWS, OSX, LINUX, OTHER }
+
+    private static Platform platform() {
+        String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+        if (os.contains("win")) return Platform.WINDOWS;
+        if (os.contains("mac") || os.contains("darwin")) return Platform.OSX;
+        if (os.contains("nux") || os.contains("nix") || os.contains("aix")) return Platform.LINUX;
+        return Platform.OTHER;
     }
 
     public static void loadBuiltin(List<FontFamily> fontList, String builtin) {

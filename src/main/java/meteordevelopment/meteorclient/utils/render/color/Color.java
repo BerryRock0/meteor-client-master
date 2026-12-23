@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.utils.render.color;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.utils.misc.ICopyable;
@@ -328,23 +329,32 @@ public class Color implements ICopyable<Color>, ISerializable<Color> {
 
     @Override
     public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
-
-        tag.putInt("r", r);
-        tag.putInt("g", g);
-        tag.putInt("b", b);
-        tag.putInt("a", a);
-
-        return tag;
+        return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson());
     }
 
     @Override
     public Color fromTag(CompoundTag tag) {
-        r = Nbt.getIntOr(tag, "r", 0);
-        g = Nbt.getIntOr(tag, "g", 0);
-        b = Nbt.getIntOr(tag, "b", 0);
-        a = Nbt.getIntOr(tag, "a", 0);
+        return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag));
+    }
 
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("r", r);
+        json.addProperty("g", g);
+        json.addProperty("b", b);
+        json.addProperty("a", a);
+        return json;
+    }
+
+    @Override
+    public Color fromJson(JsonObject json) {
+        if (json != null) {
+            r = json.has("r") ? json.get("r").getAsInt() : 0;
+            g = json.has("g") ? json.get("g").getAsInt() : 0;
+            b = json.has("b") ? json.get("b").getAsInt() : 0;
+            a = json.has("a") ? json.get("a").getAsInt() : 0;
+        }
         validate();
         return this;
     }

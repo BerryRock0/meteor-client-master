@@ -10,7 +10,6 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.events.entity.EntityDestroyEvent;
@@ -162,7 +161,7 @@ public abstract class ClientPacketListenerMixin extends ClientCommonPacketListen
         if (message.startsWith(Config.get().prefix.get())) {
             try {
                 Commands.dispatch(message.substring(Config.get().prefix.get().length()));
-            } catch (CommandSyntaxException e) {
+            } catch (Exception e) {
                 ChatUtils.error(e.getMessage());
             }
 
