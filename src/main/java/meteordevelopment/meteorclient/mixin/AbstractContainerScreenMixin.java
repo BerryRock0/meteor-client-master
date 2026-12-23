@@ -97,29 +97,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             slotClicked(slot, slot.index, event.button(), ContainerInput.QUICK_MOVE);
     }
 
-    // Middle click open
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
+    // Middle click open (disabled: BetterTooltips removed)
 
-        if (tooltips.shouldOpenContents(event) && hoveredSlot != null && !hoveredSlot.getItem().isEmpty() && getMenu().getCarried().isEmpty()) {
-            if (tooltips.openContent(hoveredSlot.getItem())) {
-                cir.setReturnValue(true);
-            }
-        }
-    }
-
-    // Keyboard input for middle click open
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-
-        if (tooltips.shouldOpenContents(event) && hoveredSlot != null && !hoveredSlot.getItem().isEmpty() && getMenu().getCarried().isEmpty()) {
-            if (tooltips.openContent(hoveredSlot.getItem())) {
-                cir.setReturnValue(true);
-            }
-        }
-    }
 
     // Item Highlight
     @Inject(method = "extractSlot", at = @At("HEAD"))
