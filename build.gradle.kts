@@ -130,8 +130,18 @@ val legacySourceDir = if (legacySourceCommit != null) {
                 .replace("minegame159.starscript", "org.meteordev.starscript")
             if (mcVersion in listOf("1.14", "1.14.1", "1.14.2", "1.14.3")) {
                 rewritten = rewritten
-                    .replace(".getConnection().send(", ".getClientConnection().send(")
-                    .replace(".method_20812(", ".getEntities(")
+                    .replace(
+                        "blockPos.setX(blockPos.getX() + x);\n        blockPos.setY(blockPos.getY() + y);\n        blockPos.setZ(blockPos.getZ() + z);",
+                        "blockPos.set(blockPos.getX() + x, blockPos.getY() + y, blockPos.getZ() + z);"
+                    )
+                    .replace(
+                        "mc.getNetworkHandler().getConnection().send(newPacket);",
+                        "mc.getNetworkHandler().sendPacket(newPacket);"
+                    )
+                    .replace(
+                        "        ArrayList<Box> blockCollisions = mc.world\n                .method_20812(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0))\n                .map(VoxelShape::getBoundingBox)\n                .collect(Collectors.toCollection(ArrayList::new));",
+                        "        ArrayList<Box> blockCollisions = new ArrayList<>();\n        for (VoxelShape shape : mc.world.getEntityCollisions(mc.player, mc.player.getBoundingBox().offset(0, -0.5, 0))) {\n            blockCollisions.add(shape.getBoundingBox());\n        }"
+                    )
             }
             if (rewritten != text) file.writeText(rewritten)
         }
