@@ -94,24 +94,7 @@ public abstract class LevelExtractorMixin {
     private boolean isEntityVisible$forceRender(boolean original) {
         if (esp.forceRender()) return true;
         return original;
-    }
-
-    @Inject(
-        method = "extractLevel",
-        at = @At(
-            value = "FIELD",
-            target = "Lnet/minecraft/client/renderer/state/level/LevelRenderState;cloudColor:I",
-            opcode = org.objectweb.asm.Opcodes.PUTFIELD,
-            shift = At.Shift.AFTER
-        )
-    )
-    private void extractLevel$cloudColor(DeltaTracker deltaTracker, Camera camera, float deltaPartialTick, CallbackInfo ci) {
-        Ambience ambience = Modules.get().get(Ambience.class);
-        LevelRenderState levelRenderState = Vanilla.gameRenderState().levelRenderState;
-        if (ambience.isActive() && ambience.customCloudColor.get()) {
-            levelRenderState.cloudColor = ambience.cloudColor.get().getPacked();
-        }
-    }
+    }    }
 
     @Inject(method = "extractBlockDestroyAnimation", at = @At("HEAD"), cancellable = true)
     private void onExtractBlockDestroyAnimation(CallbackInfo ci) {
