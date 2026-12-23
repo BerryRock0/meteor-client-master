@@ -6,8 +6,6 @@
 package meteordevelopment.meteorclient.utils.render;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.render.BetterTooltips;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -36,14 +34,6 @@ public class PeekScreen extends ShulkerBoxScreen {
     }
 
     public boolean mouseClicked(@NonNull MouseButtonEvent click, boolean doubled) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-
-        SlotWidget hoveredSlot = getHoveredSlot();
-        if (tooltips.shouldOpenContents(click) && hoveredSlot != null && !hoveredSlot.slot().getItem().isEmpty() && mc.player.containerMenu.getCarried().isEmpty()) {
-            ItemStack itemStack = hoveredSlot.slot().getItem();
-            return tooltips.openContent(itemStack);
-        }
-
         return false;
     }
 
@@ -52,16 +42,6 @@ public class PeekScreen extends ShulkerBoxScreen {
     }
 
     public boolean keyPressed(@NonNull KeyEvent input) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-
-        SlotWidget hoveredSlot = getHoveredSlot();
-        if (tooltips.shouldOpenContents(input) && hoveredSlot != null && !hoveredSlot.slot().getItem().isEmpty() && mc.player.containerMenu.getCarried().isEmpty()) {
-            ItemStack itemStack = hoveredSlot.slot().getItem();
-            if (tooltips.openContent(itemStack)) {
-                return true;
-            }
-        }
-
         if (input.key() == InputConstants.KEY_ESCAPE || Vanilla.matchesKey(mc.options.keyInventory, input)) {
             onClose();
             return true;

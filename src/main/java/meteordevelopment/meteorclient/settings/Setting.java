@@ -5,10 +5,12 @@
 
 package meteordevelopment.meteorclient.settings;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.misc.IGetter;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
+import meteordevelopment.meteorclient.utils.misc.NbtUtils;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -130,6 +132,34 @@ public abstract class Setting<T> implements IGetter<T>, ISerializable<T> {
         T value = load(tag);
         onChanged();
 
+        return value;
+    }
+
+    protected void saveJson(JsonObject json) {
+        CompoundTag tag = new CompoundTag();
+        save(tag);
+        JsonObject converted = NbtUtils.nbtToJson(tag);
+        for (String key : converted.keySet()) {
+            if (!"name".equals(key)) json.add(key, converted.get(key));
+        }
+    }
+
+    protected T loadJson(JsonObject json) {
+        return load(NbtUtils.jsonToNbt(json));
+    }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("name", name);
+        saveJson(json);
+        return json;
+    }
+
+    @Override
+    public T fromJson(JsonObject json) {
+        T value = loadJson(json);
+        onChanged();
         return value;
     }
 

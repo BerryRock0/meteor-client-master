@@ -5,7 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.systems.config.Config;
@@ -22,18 +21,6 @@ public class CommandsCommand extends Command {
         super("commands", "List of all commands.", "help");
     }
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.executes(_ -> {
-            ChatUtils.info("--- Commands ((highlight)%d(default)) ---", Commands.COMMANDS.size());
-
-            MutableComponent commands = Component.literal("");
-            Commands.COMMANDS.forEach(command -> commands.append(getCommandText(command)));
-            ChatUtils.sendMsg(commands);
-
-            return SINGLE_SUCCESS;
-        });
-    }
 
     private MutableComponent getCommandText(Command command) {
         // Hover tooltip

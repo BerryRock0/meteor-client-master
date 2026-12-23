@@ -5,26 +5,16 @@
 
 package meteordevelopment.meteorclient.commands;
 
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import meteordevelopment.meteorclient.MeteorClient;
-import meteordevelopment.meteorclient.mc.Vanilla;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.Commands;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
 public abstract class Command {
-    protected static CommandBuildContext REGISTRY_ACCESS = Commands.createValidationContext(Vanilla.worldLookup());
-    protected static final int SINGLE_SUCCESS = com.mojang.brigadier.Command.SINGLE_SUCCESS;
     protected static final Minecraft mc = MeteorClient.mc;
 
     private final String name;
@@ -39,27 +29,12 @@ public abstract class Command {
         this.aliases = List.of(aliases);
     }
 
-    // Helper methods to painlessly infer the CommandSource generic type argument
-    protected static <T> RequiredArgumentBuilder<Object, T> argument(final String name, final ArgumentType<T> type) {
-        return RequiredArgumentBuilder.argument(name, type);
+    /**
+     * Simple parser execution (independent of Brigadier).
+     */
+    public void run(String label, List<String> args) throws Exception {
+        error("Command (highlight)%s(default) is not available in simple parser mode yet.", name);
     }
-
-    protected static LiteralArgumentBuilder<Object> literal(final String name) {
-        return LiteralArgumentBuilder.literal(name);
-    }
-
-    public final void registerTo(CommandDispatcher<Object> dispatcher) {
-        register(dispatcher, name);
-        for (String alias : aliases) register(dispatcher, alias);
-    }
-
-    public void register(CommandDispatcher<Object> dispatcher, String name) {
-        LiteralArgumentBuilder<Object> builder = LiteralArgumentBuilder.literal(name);
-        build(builder);
-        dispatcher.register(builder);
-    }
-
-    public abstract void build(LiteralArgumentBuilder<Object> builder);
 
     public String getName() {
         return name;

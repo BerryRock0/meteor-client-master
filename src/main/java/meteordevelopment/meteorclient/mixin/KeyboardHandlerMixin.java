@@ -38,13 +38,17 @@ public abstract class KeyboardHandlerMixin {
         if (event.key() != InputConstants.UNKNOWN.getValue()) {
             // on Linux/X11 the modifier is not active when the key is pressed and still active when the key is released
             // https://github.com/glfw/glfw/issues/1630
-            if (action == InputConstants.PRESS) {
+            if (action == InputConstants.PRESS)
+            {
                 modifiers |= Input.getModifier(event.key());
-            } else if (action == InputConstants.RELEASE) {
+            }
+            else if (action == InputConstants.RELEASE)
+            {
                 modifiers &= ~Input.getModifier(event.key());
             }
 
-            if (Vanilla.screen() instanceof WidgetScreen widgetScreen && action == InputConstants.REPEAT) {
+            if (Vanilla.screen() instanceof WidgetScreen widgetScreen && action == InputConstants.REPEAT)
+            {
                 widgetScreen.keyRepeated(new KeyEvent(event.key(), Vanilla.scancode(event), modifiers));
             }
 
@@ -62,4 +66,5 @@ public abstract class KeyboardHandlerMixin {
             if (MeteorClient.EVENT_BUS.post(CharTypedEvent.get((char) event.codepoint())).isCancelled()) ci.cancel();
         }
     }
+
 }

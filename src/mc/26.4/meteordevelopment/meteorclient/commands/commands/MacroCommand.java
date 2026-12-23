@@ -5,11 +5,8 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.commands.Command;
-import meteordevelopment.meteorclient.commands.arguments.MacroArgumentType;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.systems.macros.Macro;
 import meteordevelopment.orbit.EventHandler;
@@ -28,54 +25,6 @@ public class MacroCommand extends Command {
     List<ScheduledMacro> scheduleQueue = new ArrayList<>();
     List<ScheduledMacro> scheduledMacros = new ArrayList<>();
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder
-            .then(literal("clear")
-                .executes(_ -> {
-                    if (scheduleQueue.isEmpty() && scheduledMacros.isEmpty()) {
-                        error("No macros are currently scheduled.");
-                        return SINGLE_SUCCESS;
-                    }
-
-                    clearAll();
-                    info("Cleared all scheduled macros.");
-
-                    return SINGLE_SUCCESS;
-                })
-                .then(argument("macro", MacroArgumentType.create())
-                    .executes(context -> {
-                        Macro macro = MacroArgumentType.get(context);
-
-                        if (!isScheduled(macro)) {
-                            error("This macro is not currently scheduled.");
-                            return SINGLE_SUCCESS;
-                        }
-
-                        clear(macro);
-                        info("Cleared scheduled macro.");
-                        return SINGLE_SUCCESS;
-                    })
-                )
-            )
-            .then(argument("macro", MacroArgumentType.create())
-                .executes(context -> {
-                    Macro macro = MacroArgumentType.get(context);
-                    scheduleQueue.add(new ScheduledMacro(0, macro));
-
-                    return SINGLE_SUCCESS;
-                })
-                .then(argument("delay", TimeArgument.unboundedTime())
-                    .executes(context -> {
-                        Macro macro = MacroArgumentType.get(context);
-                        scheduleQueue.add(new ScheduledMacro(IntegerArgumentType.getInteger(context, "delay"), macro));
-
-                        return SINGLE_SUCCESS;
-                    })
-                )
-            )
-        ;
-    }
 
     public void clearAll() {
         scheduleQueue.clear();

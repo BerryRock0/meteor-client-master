@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.profiles;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -79,6 +80,10 @@ public class Profile implements ISerializable<Profile> {
         fromTag((CompoundTag) tag);
     }
 
+    public Profile(JsonObject json) {
+        fromJson(json);
+    }
+
     public void load() {
         File folder = getFile();
 
@@ -110,20 +115,26 @@ public class Profile implements ISerializable<Profile> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.put("settings", settings.toTag());
+    @Override
+    public Profile fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+        return json;
     }
 
     @Override
-    public Profile fromTag(CompoundTag tag) {
-        if (tag.contains("settings")) {
-            settings.fromTag(Nbt.getCompoundOrEmpty(tag, "settings"));
+    public Profile fromJson(JsonObject json) {
+        if (json != null && json.has("settings") && json.get("settings").isJsonObject()) {
+            settings.fromJson(json.getAsJsonObject("settings"));
+        } else if (json != null) {
+            settings.fromJson(json);
         }
-
         return this;
     }
 

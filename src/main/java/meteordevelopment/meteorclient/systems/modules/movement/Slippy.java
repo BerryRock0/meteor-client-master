@@ -19,8 +19,6 @@ public class Slippy extends Module {
     public final Setting<Double> friction = sgGeneral.add(new DoubleSetting.Builder()
         .name("friction")
         .description("The base friction level.")
-        .range(0.01, 1.10)
-        .sliderRange(0.01, 1.10)
         .defaultValue(1)
         .build()
     );

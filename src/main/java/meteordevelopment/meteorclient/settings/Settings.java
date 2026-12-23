@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.settings;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.gui.GuiTheme;
@@ -156,29 +159,35 @@ public class Settings implements ISerializable<Settings>, Iterable<SettingGroup>
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        ListTag groupsTag = new ListTag();
+    @Override
+    public Settings fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+
+        JsonArray groupsJson = new JsonArray();
         for (SettingGroup group : groups) {
-            if (group.wasChanged()) groupsTag.add(group.toTag());
+            if (group.wasChanged()) groupsJson.add(group.toJson());
         }
-        if (!groupsTag.isEmpty()) tag.put("groups", groupsTag);
+        if (!groupsJson.isEmpty()) json.add("groups", groupsJson);
 
-        return tag;
+        return json;
     }
 
     @Override
-    public Settings fromTag(CompoundTag tag) {
+    public Settings fromJson(JsonObject json) {
         reset();
+        if (json == null || !json.has("groups") || !json.get("groups").isJsonArray()) return this;
 
-        ListTag groupsTag = Nbt.getListOrEmpty(tag, "groups");
-
-        for (Tag t : groupsTag) {
-            CompoundTag groupTag = (CompoundTag) t;
-
-            SettingGroup sg = getGroup(Nbt.getStringOr(groupTag, "name", ""));
-            if (sg != null) sg.fromTag(groupTag);
+        for (JsonElement el : json.getAsJsonArray("groups")) {
+            if (!el.isJsonObject()) continue;
+            JsonObject groupJson = el.getAsJsonObject();
+            String name = groupJson.has("name") ? groupJson.get("name").getAsString() : "";
+            SettingGroup sg = getGroup(name);
+            if (sg != null) sg.fromJson(groupJson);
         }
 
         return this;

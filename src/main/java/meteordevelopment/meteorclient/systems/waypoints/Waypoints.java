@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.waypoints;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import com.mojang.blaze3d.platform.NativeImage;
@@ -73,7 +76,7 @@ public class Waypoints extends System<Waypoints> implements Iterable<Waypoint> {
             if (file.getName().endsWith(PNG)) {
                 try (FileInputStream inputStream = new FileInputStream(file)) {
                     String name = Strings.CS.removeEnd(file.getName(), PNG);
-                    McTexture texture = Vanilla.createTexture(() -> name, NativeImage.read(inputStream));
+                    McTexture texture = meteordevelopment.meteorclient.renderer.Graphics.createTexture(() -> name, NativeImage.read(inputStream));
                     icons.put(name, texture);
                 } catch (Exception e) {
                     MeteorClient.LOG.error("Failed to read a waypoint icon", e);
@@ -150,7 +153,7 @@ public class Waypoints extends System<Waypoints> implements Iterable<Waypoint> {
     @Override
     public File getFile() {
         if (!Utils.canUpdate()) return null;
-        return new File(new File(MeteorClient.FOLDER, "waypoints"), Utils.getFileWorldName() + ".nbt");
+        return new File(new File(MeteorClient.FOLDER, "waypoints"), Utils.getFileWorldName() + ".json");
     }
 
     public boolean isEmpty() {
@@ -175,20 +178,31 @@ public class Waypoints extends System<Waypoints> implements Iterable<Waypoint> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
-        tag.put("waypoints", NbtUtils.listToTag(waypoints));
-        return tag;
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
+
+    @Override
+    public Waypoints fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (Waypoint waypoint : waypoints) {
+            JsonObject w = waypoint.toJson();
+            if (w != null) arr.add(w);
+        }
+        json.add("waypoints", arr);
+        return json;
     }
 
     @Override
-    public Waypoints fromTag(CompoundTag tag) {
+    public Waypoints fromJson(JsonObject json) {
         waypoints.clear();
-
-        for (Tag waypointTag : Nbt.getListOrEmpty(tag, "waypoints")) {
-            waypoints.add(new Waypoint(waypointTag));
+        if (json != null && json.has("waypoints") && json.get("waypoints").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("waypoints")) {
+                if (el.isJsonObject()) waypoints.add(new Waypoint(el.getAsJsonObject()));
+            }
         }
-
         return this;
     }
 

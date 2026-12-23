@@ -9,7 +9,6 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.NoSlow;
 import meteordevelopment.meteorclient.systems.modules.movement.Slippy;
-import meteordevelopment.meteorclient.systems.modules.render.Xray;
 import meteordevelopment.meteorclient.utils.misc.ListMode;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ItemLike;
@@ -45,15 +44,5 @@ public abstract class BlockMixin extends BlockBehaviour implements ItemLike {
         else return original;
     }
 
-    // For More Culling compatibility - runs before More Culling's inject to force-render whitelisted Xray blocks
-    @Inject(method = "shouldRenderFace", at = @At("HEAD"), cancellable = true)
-    private static void meteor$forceXrayFace(BlockState state, BlockState neighborState, Direction direction, CallbackInfoReturnable<Boolean> cir) {
-        Modules modules = Modules.get();
-        if (modules == null) return;
 
-        Xray xray = modules.get(Xray.class);
-        if (xray.isActive() && !xray.isBlocked(state.getBlock(), null)) {
-            cir.setReturnValue(true);
-        }
-    }
 }

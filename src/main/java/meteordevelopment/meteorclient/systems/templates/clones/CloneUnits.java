@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.templates.clones;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -45,27 +48,30 @@ public class CloneUnits extends Units<CloneUnit>
             return null;
         }
 
-        return new File(new File(MeteorClient.FOLDER, "clones"), Utils.getFileWorldName() + ".nbt");
+        return new File(new File(MeteorClient.FOLDER, "clones"), Utils.getFileWorldName() + ".json");
     }
 
     @Override
-    public CompoundTag toTag()
-    {
-        CompoundTag tag = new CompoundTag();
-        tag.put("units", NbtUtils.listToTag(units));
-        return tag;
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
+
+    @Override
+    public CloneUnits fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (CloneUnit unit : units) { JsonObject o = unit.toJson(); if (o != null) arr.add(o); }
+        json.add("units", arr);
+        return json;
     }
 
     @Override
-    public CloneUnits fromTag(CompoundTag tag)
-    {
+    public CloneUnits fromJson(JsonObject json) {
         units.clear();
-
-        for (Tag unitTag : Nbt.getListOrEmpty(tag, "units"))
-        {
-            units.add(new CloneUnit(unitTag));
+        if (json != null && json.has("units") && json.get("units").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("units")) if (el.isJsonObject()) units.add(new CloneUnit(el.getAsJsonObject()));
         }
-
         return this;
     }
 }

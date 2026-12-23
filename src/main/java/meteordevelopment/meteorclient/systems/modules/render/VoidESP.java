@@ -159,7 +159,7 @@ public class VoidESP extends Module {
 
             for (Direction side : SIDES) {
                 blockPos.set(x + side.getStepX(), y, z + side.getStepZ());
-                if (isHole(blockPos, nether)) excludeDir |= Dir.get(side);
+                if (isHole(blockPos, nether)) excludeDir |= meteordevelopment.meteorclient.mc.McWorld.dir(side);
             }
 
             return this;

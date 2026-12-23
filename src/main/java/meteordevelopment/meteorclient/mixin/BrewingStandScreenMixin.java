@@ -5,8 +5,6 @@
 
 package meteordevelopment.meteorclient.mixin;
 
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.world.AutoBrewer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.network.chat.Component;
@@ -18,19 +16,5 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class BrewingStandScreenMixin extends AbstractContainerScreen<BrewingStandMenu> {
     public BrewingStandScreenMixin(BrewingStandMenu container, Inventory playerInventory, Component name) {
         super(container, playerInventory, name);
-    }
-
-    @Override
-    public void containerTick() {
-        super.containerTick();
-
-        if (Modules.get().isActive(AutoBrewer.class)) Modules.get().get(AutoBrewer.class).tick(menu);
-    }
-
-    @Override
-    public void onClose() {
-        if (Modules.get().isActive(AutoBrewer.class)) Modules.get().get(AutoBrewer.class).onBrewingStandClose();
-
-        super.onClose();
     }
 }

@@ -5,9 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.NoFall;
@@ -17,26 +14,11 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.phys.Vec3;
 
 public class DamageCommand extends Command {
-    private final static SimpleCommandExceptionType INVULNERABLE = new SimpleCommandExceptionType(Component.literal("You are invulnerable."));
 
     public DamageCommand() {
         super("damage", "Damages self", "dmg");
     }
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.then(argument("damage", IntegerArgumentType.integer(1, 7)).executes(context -> {
-            int amount = IntegerArgumentType.getInteger(context, "damage");
-
-            if (mc.player.getAbilities().invulnerable) {
-                throw INVULNERABLE.create();
-            }
-
-            damagePlayer(amount);
-            return SINGLE_SUCCESS;
-        }));
-
-    }
 
     private void damagePlayer(int amount) {
         boolean noFall = Modules.get().isActive(NoFall.class);

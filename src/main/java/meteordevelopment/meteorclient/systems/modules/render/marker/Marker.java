@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.modules.render.marker;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -24,8 +27,6 @@ import meteordevelopment.meteorclient.gui.widgets.pressable.WMinus;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
@@ -53,39 +54,41 @@ public class Marker extends Module {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = super.toTag();
+    public net.minecraft.nbt.CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        ListTag list = new ListTag();
+    @Override
+    public Module fromTag(net.minecraft.nbt.CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = super.toJson();
+        if (json == null) json = new JsonObject();
+
+        JsonArray list = new JsonArray();
         for (BaseMarker marker : markers) {
-            CompoundTag mTag = new CompoundTag();
-            mTag.putString("type", marker.getTypeName());
-            mTag.put("marker", marker.toTag());
-
+            JsonObject mTag = new JsonObject();
+            mTag.addProperty("type", marker.getTypeName());
+            JsonObject m = marker.toJson();
+            if (m != null) mTag.add("marker", m);
             list.add(mTag);
         }
-
-        tag.put("markers", list);
-        return tag;
+        json.add("markers", list);
+        return json;
     }
 
     @Override
-    public Module fromTag(CompoundTag tag) {
-        super.fromTag(tag);
-
+    public Module fromJson(JsonObject json) {
+        super.fromJson(json);
         markers.clear();
-        ListTag list = Nbt.getListOrEmpty(tag, "markers");
+        if (json == null || !json.has("markers") || !json.get("markers").isJsonArray()) return this;
 
-        for (Tag tagII : list) {
-            CompoundTag tagI = (CompoundTag) tagII;
-
-            String type = Nbt.getStringOr(tagI, "type", "");
+        for (JsonElement el : json.getAsJsonArray("markers")) {
+            if (!el.isJsonObject()) continue;
+            JsonObject tagI = el.getAsJsonObject();
+            String type = tagI.has("type") ? tagI.get("type").getAsString() : "";
             BaseMarker marker = factory.createMarker(type);
-
             if (marker != null) {
-                CompoundTag markerTag = (CompoundTag) tagI.get("marker");
-                if (markerTag != null) marker.fromTag(markerTag);
-
+                if (tagI.has("marker") && tagI.get("marker").isJsonObject()) marker.fromJson(tagI.getAsJsonObject("marker"));
                 markers.add(marker);
             }
         }

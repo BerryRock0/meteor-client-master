@@ -1,5 +1,8 @@
 package meteordevelopment.meteorclient.systems.templates.minerplacers;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -32,25 +35,30 @@ public class MinerPlacers extends Units<MinerPlacer>
         if (!Utils.canUpdate())
             return null;
 
-        return new File(new File(MeteorClient.FOLDER, "minerplacers"), Utils.getFileWorldName() + ".nbt");
+        return new File(new File(MeteorClient.FOLDER, "minerplacers"), Utils.getFileWorldName() + ".json");
     }
 
     @Override
-    public CompoundTag toTag()
-    {
-        CompoundTag tag = new CompoundTag();
-        tag.put("minerplacers", NbtUtils.listToTag(units));
-        return tag;
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
+
+    @Override
+    public MinerPlacers fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (MinerPlacer unit : units) { JsonObject o = unit.toJson(); if (o != null) arr.add(o); }
+        json.add("minerplacers", arr);
+        return json;
     }
 
     @Override
-    public MinerPlacers fromTag(CompoundTag tag)
-    {
+    public MinerPlacers fromJson(JsonObject json) {
         units.clear();
-
-        for (Tag minerPlacerTag : Nbt.getListOrEmpty(tag, "minerplacers"))
-            units.add(new MinerPlacer(minerPlacerTag));
-
+        if (json != null && json.has("minerplacers") && json.get("minerplacers").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("minerplacers")) if (el.isJsonObject()) units.add(new MinerPlacer(el.getAsJsonObject()));
+        }
         return this;
     }
 }

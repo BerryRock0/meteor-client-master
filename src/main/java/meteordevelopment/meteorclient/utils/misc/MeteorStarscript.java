@@ -73,6 +73,9 @@ public class MeteorStarscript {
     private static final BlockPos.MutableBlockPos BP = new BlockPos.MutableBlockPos();
     private static final StringBuilder SB = new StringBuilder();
 
+    public static int requestedWaitTicks = 0;
+    public static boolean requestedStop = false;
+
     @PreInit(dependencies = PathManagers.class)
     public static void init() {
         StandardLib.init(ss);
@@ -190,6 +193,43 @@ public class MeteorStarscript {
             .set("player_count", () -> Value.number(mc.getConnection() != null ? mc.getConnection().getOnlinePlayers().size() : 0))
             .set("difficulty", () -> Value.string(mc.level != null ? mc.level.getDifficulty().name() : ""))
         );
+
+        // Actions (used by scripts/macros)
+        ss.set("action", new ValueMap()
+            .set("say", MeteorStarscript::actionSay)
+            .set("info", MeteorStarscript::actionInfo)
+            .set("print", MeteorStarscript::actionInfo)
+            .set("stop", MeteorStarscript::actionStop)
+            .set("exit", MeteorStarscript::actionStop)
+            .set("command", MeteorStarscript::actionCommand)
+            .set("jump", MeteorStarscript::actionJump)
+            .set("swing", MeteorStarscript::actionSwing)
+            .set("attack", MeteorStarscript::actionAttack)
+            .set("use", MeteorStarscript::actionUse)
+            .set("set_slot", MeteorStarscript::actionSetSlot)
+            .set("slot", MeteorStarscript::actionSetSlot)
+            .set("swap_slot", MeteorStarscript::actionSetSlot)
+            .set("select_slot", MeteorStarscript::actionSetSlot)
+            .set("hotbar", MeteorStarscript::actionSetSlot)
+            .set("look", MeteorStarscript::actionLook)
+            .set("press", MeteorStarscript::actionPress)
+            .set("release", MeteorStarscript::actionRelease)
+            .set("wait", MeteorStarscript::actionWait)
+            .set("sneak", MeteorStarscript::actionSneak)
+            .set("sprint", MeteorStarscript::actionSprint)
+            .set("break_block", MeteorStarscript::actionBreakBlock)
+            .set("interact_block", MeteorStarscript::actionInteractBlock)
+        );
+        ss.set("breakBlock", MeteorStarscript::actionBreakBlock);
+        ss.set("interactBlock", MeteorStarscript::actionInteractBlock);
+        ss.set("setSlot", MeteorStarscript::actionSetSlot);
+        ss.set("slot", MeteorStarscript::actionSetSlot);
+        ss.set("toString", MeteorStarscript::fnToString);
+        ss.set("str", MeteorStarscript::fnToString);
+        ss.set("toNumber", MeteorStarscript::fnToNumber);
+        ss.set("num", MeteorStarscript::fnToNumber);
+        ss.set("toInt", MeteorStarscript::fnToInt);
+        ss.set("toBool", MeteorStarscript::fnToBool);
     }
 
     // Helpers
@@ -368,6 +408,214 @@ public class MeteorStarscript {
             case List<?> list -> Value.number(list.size());
             case null, default -> Value.string(value.toString());
         };
+    }
+
+    // Actions
+    private static String valueToString(Value v) {
+        if (v == null || v.isNull()) return "null";
+        if (v.isString()) return v.getString();
+        if (v.isNumber()) {
+            double n = v.getNumber();
+            if (n == (long) n) return String.valueOf((long) n);
+            return String.valueOf(n);
+        }
+        if (v.isBool()) return String.valueOf(v.getBool());
+        return v.toString();
+    }
+
+    private static Value actionSay(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("action.say() requires 1 argument."); return Value.null_(); }
+        String msg = ss.popString("action.say() argument must be a string.");
+        ChatUtils.sendPlayerMsg(msg);
+        return Value.null_();
+    }
+
+    private static Value actionInfo(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("action.info() requires 1 argument."); return Value.null_(); }
+        String msg = ss.popString("action.info() argument must be a string.");
+        ChatUtils.infoPrefix("Macro", "%s", msg);
+        return Value.null_();
+    }
+
+    private static Value fnToString(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("toString() requires 1 argument."); return Value.null_(); }
+        return Value.string(valueToString(ss.pop()));
+    }
+
+    private static Value fnToNumber(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("toNumber() requires 1 argument."); return Value.null_(); }
+        Value v = ss.pop();
+        if (v.isNumber()) return v;
+        if (v.isBool()) return Value.number(v.getBool() ? 1 : 0);
+        if (v.isString()) {
+            try { return Value.number(Double.parseDouble(v.getString().trim())); }
+            catch (Exception ignored) { return Value.number(0); }
+        }
+        return Value.number(0);
+    }
+
+    private static Value fnToInt(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("toInt() requires 1 argument."); return Value.null_(); }
+        Value v = ss.pop();
+        if (v.isNumber()) return Value.number((long) v.getNumber());
+        if (v.isBool()) return Value.number(v.getBool() ? 1 : 0);
+        if (v.isString()) {
+            try { return Value.number(Long.parseLong(v.getString().trim())); }
+            catch (Exception ignored) {
+                try { return Value.number((long) Double.parseDouble(v.getString().trim())); }
+                catch (Exception ignored2) { return Value.number(0); }
+            }
+        }
+        return Value.number(0);
+    }
+
+    private static Value fnToBool(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("toBool() requires 1 argument."); return Value.null_(); }
+        Value v = ss.pop();
+        if (v.isBool()) return v;
+        if (v.isNumber()) return Value.bool(v.getNumber() != 0);
+        if (v.isString()) return Value.bool(Boolean.parseBoolean(v.getString().trim()));
+        return Value.bool(false);
+    }
+
+    private static Value actionStop(Starscript ss, int argCount) {
+        requestedStop = true;
+        return Value.null_();
+    }
+
+    private static Value actionCommand(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("action.command() requires 1 argument."); return Value.null_(); }
+        String cmd = ss.popString("action.command() argument must be a string.");
+        if (!cmd.startsWith("/")) cmd = "/" + cmd;
+        ChatUtils.sendPlayerMsg(cmd);
+        return Value.null_();
+    }
+
+    private static Value actionJump(Starscript ss, int argCount) {
+        if (mc.player != null && mc.player.onGround()) mc.player.jumpFromGround();
+        return Value.null_();
+    }
+
+    private static Value actionSwing(Starscript ss, int argCount) {
+        if (mc.player != null) Vanilla.swing(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        return Value.null_();
+    }
+
+    private static Value actionAttack(Starscript ss, int argCount) {
+        if (mc.options != null) mc.options.keyAttack.setDown(true);
+        return Value.null_();
+    }
+
+    private static Value actionUse(Starscript ss, int argCount) {
+        if (mc.options != null) mc.options.keyUse.setDown(true);
+        return Value.null_();
+    }
+
+    private static Value actionSetSlot(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("action.slot() requires 1 argument."); return Value.null_(); }
+        if (mc.player == null) { ss.pop(); return Value.null_(); }
+
+        Value v = ss.pop();
+        if (v.isNumber()) {
+            int slot = (int) v.getNumber();
+            // allow 1-9 input
+            if (slot >= 1 && slot <= 9) slot = slot - 1;
+            if (slot >= 0 && slot <= 8) meteordevelopment.meteorclient.mc.InventoryUtils.setSelectedSlot(mc.player.getInventory(), slot);
+            return Value.null_();
+        }
+
+        if (v.isString()) {
+            Identifier id = Identifier.tryParse(v.getString());
+            if (id != null) {
+                Item item = BuiltInRegistries.ITEM.getValue(id);
+                for (int i = 0; i < 9; i++) {
+                    if (mc.player.getInventory().getItem(i).is(item)) {
+                        meteordevelopment.meteorclient.mc.InventoryUtils.setSelectedSlot(mc.player.getInventory(), i);
+                        break;
+                    }
+                }
+            }
+        }
+        return Value.null_();
+    }
+
+    private static Value actionLook(Starscript ss, int argCount) {
+        if (argCount < 2) { ss.error("action.look(yaw, pitch) requires 2 arguments."); return Value.null_(); }
+        double pitch = ss.popNumber("pitch must be a number.");
+        double yaw = ss.popNumber("yaw must be a number.");
+        if (mc.player != null) { mc.player.setYRot((float) yaw); mc.player.setXRot((float) pitch); }
+        return Value.null_();
+    }
+
+    private static Value actionPress(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("action.press(name) requires 1 argument."); return Value.null_(); }
+        String name = ss.popString("action.press() argument must be a string.").toLowerCase();
+        setKey(name, true);
+        return Value.null_();
+    }
+
+    private static Value actionRelease(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("action.release(name) requires 1 argument."); return Value.null_(); }
+        String name = ss.popString("action.release() argument must be a string.").toLowerCase();
+        setKey(name, false);
+        return Value.null_();
+    }
+
+    private static Value actionSneak(Starscript ss, int argCount) {
+        boolean v = argCount >= 1 ? ss.popBool("action.sneak() argument must be a bool.") : true;
+        if (mc.options != null) mc.options.keyShift.setDown(v);
+        return Value.null_();
+    }
+
+    private static Value actionSprint(Starscript ss, int argCount) {
+        boolean v = argCount >= 1 ? ss.popBool("action.sprint() argument must be a bool.") : true;
+        if (mc.options != null) mc.options.keySprint.setDown(v);
+        return Value.null_();
+    }
+
+    private static Value actionWait(Starscript ss, int argCount) {
+        if (argCount < 1) { ss.error("action.wait(ticks) requires 1 argument."); return Value.null_(); }
+        requestedWaitTicks = Math.max(0, (int) ss.popNumber("action.wait() argument must be a number."));
+        return Value.null_();
+    }
+
+    private static void setKey(String name, boolean pressed) {
+        if (mc.options == null) return;
+        switch (name) {
+            case "forward", "w" -> mc.options.keyUp.setDown(pressed);
+            case "back", "s" -> mc.options.keyDown.setDown(pressed);
+            case "left", "a" -> mc.options.keyLeft.setDown(pressed);
+            case "right", "d" -> mc.options.keyRight.setDown(pressed);
+            case "jump", "space" -> mc.options.keyJump.setDown(pressed);
+            case "sneak", "shift" -> mc.options.keyShift.setDown(pressed);
+            case "sprint" -> mc.options.keySprint.setDown(pressed);
+            case "attack" -> mc.options.keyAttack.setDown(pressed);
+            case "use" -> mc.options.keyUse.setDown(pressed);
+            default -> {}
+        }
+    }
+
+    private static Value actionBreakBlock(Starscript ss, int argCount) {
+        if (argCount < 3) { ss.error("action.break_block(x,y,z) requires 3 arguments."); return Value.null_(); }
+        int z = (int) ss.popNumber("z must be number.");
+        int y = (int) ss.popNumber("y must be number.");
+        int x = (int) ss.popNumber("x must be number.");
+        BlockPos pos = new BlockPos(x, y, z);
+        if (mc.gameMode != null) mc.gameMode.startDestroyBlock(pos, net.minecraft.core.Direction.UP);
+        return Value.null_();
+    }
+
+    private static Value actionInteractBlock(Starscript ss, int argCount) {
+        if (argCount < 3) { ss.error("action.interact_block(x,y,z) requires 3 arguments."); return Value.null_(); }
+        int z = (int) ss.popNumber("z must be number.");
+        int y = (int) ss.popNumber("y must be number.");
+        int x = (int) ss.popNumber("x must be number.");
+        BlockPos pos = new BlockPos(x, y, z);
+        if (mc.gameMode != null && mc.player != null) {
+            BlockHitResult hit = new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+            mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        }
+        return Value.null_();
     }
 
     private static Value isModuleActive(Starscript ss, int argCount) {

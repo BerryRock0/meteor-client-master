@@ -5,8 +5,6 @@
 
 package meteordevelopment.meteorclient.mixin;
 
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.render.BetterTooltips;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -32,15 +30,5 @@ public abstract class ItemContainerContentsMixin {
 
     @Inject(method = "addToTooltip", at = @At("HEAD"), cancellable = true)
     private void onAddToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components, CallbackInfo ci) {
-        if (Modules.get() == null) return;
-
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-        if (tooltips.isActive()) {
-            if (tooltips.previewShulkers()) ci.cancel();
-            else if (tooltips.shulkerCompactTooltip()) {
-                ci.cancel();
-                tooltips.applyCompactShulkerTooltip(items, consumer);
-            }
-        }
     }
 }

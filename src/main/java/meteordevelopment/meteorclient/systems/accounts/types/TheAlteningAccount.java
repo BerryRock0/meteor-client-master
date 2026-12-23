@@ -5,9 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.accounts.types;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
-import com.mojang.authlib.Environment;
 import com.mojang.util.UndashedUuid;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -16,7 +16,6 @@ import meteordevelopment.meteorclient.systems.accounts.AccountType;
 import meteordevelopment.meteorclient.systems.accounts.TokenAccount;
 import meteordevelopment.meteorclient.utils.misc.NbtException;
 import meteordevelopment.meteorclient.utils.network.Http;
-import net.minecraft.client.User;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.Optional;
@@ -82,26 +81,29 @@ public class TheAlteningAccount extends Account<TheAlteningAccount> implements T
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("type", type.name());
-        tag.putString("name", name);
-        tag.putString("token", token);
-        tag.put("cache", cache.toTag());
+    @Override
+    public TheAlteningAccount fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("type", type.name());
+        json.addProperty("name", name);
+        json.addProperty("token", token);
+        JsonObject c = cache.toJson();
+        if (c != null) json.add("cache", c);
+        return json;
     }
 
     @Override
-    public TheAlteningAccount fromTag(CompoundTag tag) {
-        if (Nbt.string(tag, "name").isEmpty() || Nbt.compound(tag, "cache").isEmpty() || Nbt.string(tag, "token").isEmpty())
+    public TheAlteningAccount fromJson(JsonObject json) {
+        if (json == null || !json.has("name") || !json.has("cache") || !json.get("cache").isJsonObject() || !json.has("token"))
             throw new NbtException();
-
-        name = Nbt.string(tag, "name").get();
-        token = Nbt.string(tag, "token").get();
-        cache.fromTag(Nbt.compound(tag, "cache").get());
-
+        name = json.get("name").getAsString();
+        token = json.get("token").getAsString();
+        cache.fromJson(json.getAsJsonObject("cache"));
         return this;
     }
 

@@ -1,5 +1,6 @@
 package meteordevelopment.meteorclient.systems.templates.highlights;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import java.util.List;
@@ -49,6 +50,16 @@ public class SlotColor implements ISerializable<SlotColor>
         fromTag(nbt);
 	}
 
+    public SlotColor(JsonObject json)
+    {
+        UUID u = null;
+        if (json != null && json.has("uuid")) {
+            try { u = UUID.fromString(json.get("uuid").getAsString()); } catch (Exception ignored) {}
+        }
+        uuid = u != null ? u : UUID.randomUUID();
+        fromJson(json);
+    }
+
     public static class Builder
 	{
         public SlotColor build()
@@ -58,22 +69,23 @@ public class SlotColor implements ISerializable<SlotColor>
     }
 
     @Override
-    public CompoundTag toTag()
-    {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        Nbt.store(tag, "uuid", UUIDUtil.CODEC, uuid);
-        tag.put("settings", settings.toTag());
+    @Override
+    public SlotColor fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("uuid", uuid.toString());
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+        return json;
     }
 
     @Override
-    public SlotColor fromTag(CompoundTag tag)
-    {
-        if (tag.contains("settings"))
-            settings.fromTag(Nbt.getCompoundOrEmpty(tag, "settings"));
-
+    public SlotColor fromJson(JsonObject json) {
+        if (json != null && json.has("settings") && json.get("settings").isJsonObject()) settings.fromJson(json.getAsJsonObject("settings"));
         return this;
     }
 

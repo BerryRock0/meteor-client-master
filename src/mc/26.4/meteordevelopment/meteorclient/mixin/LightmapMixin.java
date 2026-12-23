@@ -9,7 +9,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.Fullbright;
-import meteordevelopment.meteorclient.systems.modules.render.Xray;
 import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.state.LightmapRenderState;
 import net.minecraft.util.profiling.Profiler;
@@ -29,7 +28,7 @@ public abstract class LightmapMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void render$fullbright(LightmapRenderState renderState, CallbackInfo ci) {
-        if (Modules.get().get(Fullbright.class).getGamma() || Modules.get().isActive(Xray.class)) {
+        if (Modules.get().get(Fullbright.class).getGamma()) {
             var profile = Profiler.get();
             profile.push("lightmap");
 

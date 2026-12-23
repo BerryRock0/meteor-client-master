@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.hud;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.gui.GuiTheme;
@@ -116,34 +117,35 @@ public abstract class HudElement implements Snapper.Element, ISerializable<HudEl
     // Serialization
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putString("name", info.name);
-        tag.putBoolean("active", active);
+    @Override
+    public HudElement fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        tag.put("settings", settings.toTag());
-        tag.put("box", box.toTag());
-
-        tag.putBoolean("autoAnchors", autoAnchors);
-
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("name", info.name);
+        json.addProperty("active", active);
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+        JsonObject b = box.toJson();
+        if (b != null) json.add("box", b);
+        json.addProperty("autoAnchors", autoAnchors);
+        return json;
     }
 
     @Override
-    public HudElement fromTag(CompoundTag tag) {
+    public HudElement fromJson(JsonObject json) {
         settings.reset();
-
-        Nbt.bool(tag, "active").ifPresent(active1 -> active = active1);
-
-        settings.fromTag(Nbt.getCompoundOrEmpty(tag, "settings"));
-        box.fromTag(Nbt.getCompoundOrEmpty(tag, "box"));
-
-        Nbt.bool(tag, "autoAnchors").ifPresent(autoAnchors1 -> autoAnchors = autoAnchors1);
+        if (json == null) return this;
+        if (json.has("active")) active = json.get("active").getAsBoolean();
+        if (json.has("settings") && json.get("settings").isJsonObject()) settings.fromJson(json.getAsJsonObject("settings"));
+        if (json.has("box") && json.get("box").isJsonObject()) box.fromJson(json.getAsJsonObject("box"));
+        if (json.has("autoAnchors")) autoAnchors = json.get("autoAnchors").getAsBoolean();
 
         x = box.getRenderX();
         y = box.getRenderY();
-
         return this;
     }
 }

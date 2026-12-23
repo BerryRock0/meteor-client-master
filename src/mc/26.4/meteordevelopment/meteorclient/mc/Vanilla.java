@@ -136,34 +136,64 @@ public final class Vanilla {
     public static String typeId(Object value) {
         if (value == null) return "";
 
+        // Direct known cases
+        try {
+            if (value instanceof net.minecraft.world.entity.EntityType<?> et) {
+                Object key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(et);
+                if (key != null) return key.toString();
+            }
+            if (value instanceof net.minecraft.world.item.Item it) {
+                Object key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it);
+                if (key != null) return key.toString();
+            }
+            if (value instanceof net.minecraft.world.level.block.Block b) {
+                Object key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b);
+                if (key != null) return key.toString();
+            }
+            if (value instanceof net.minecraft.world.level.block.entity.BlockEntityType<?> bet) {
+                Object key = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(bet);
+                if (key != null) return key.toString();
+            }
+            if (value instanceof net.minecraft.world.item.ItemStack stack) {
+                return typeId(stack.getItem());
+            }
+        } catch (Throwable ignored) {}
+
         try {
             Class<?> registryClass = null;
-            Object registry = null;
-
-            // Modern versions: net.minecraft.core.registries.BuiltInRegistries
             try {
                 registryClass = Class.forName("net.minecraft.core.registries.BuiltInRegistries");
             } catch (ClassNotFoundException ignored) {
-                // Older versions: net.minecraft.core.Registry with static fields
                 registryClass = Class.forName("net.minecraft.core.Registry");
             }
 
-            // Find the right registry field by trying common names and checking the value type.
-            String[] fieldNames = { "ITEM", "ENTITY_TYPE", "BLOCK_ENTITY_TYPE" };
+            String[] fieldNames = { "ENTITY_TYPE", "ITEM", "BLOCK", "BLOCK_ENTITY_TYPE" };
             for (String fieldName : fieldNames) {
                 try {
                     java.lang.reflect.Field field = registryClass.getField(fieldName);
                     Object candidate = field.get(null);
-                    if (candidate != null) {
-                        java.lang.reflect.Method getKey = registryClass.getMethod("getKey", Object.class);
-                        Object key = getKey.invoke(candidate, value);
-                        if (key != null) return key.toString();
+                    if (candidate == null) continue;
+                    for (String mName : new String[] { "getKey", "getId", "getResourceKey" }) {
+                        try {
+                            java.lang.reflect.Method m = registryClass.getMethod(mName, Object.class);
+                            Object key = m.invoke(candidate, value);
+                            if (key != null) {
+                                if (key instanceof java.util.Optional<?> opt) {
+                                    if (opt.isPresent()) {
+                                        Object v = opt.get();
+                                        try { Object loc = v.getClass().getMethod("identifier").invoke(v); if (loc != null) return loc.toString(); } catch (Exception ignored) {}
+                                        try { Object loc = v.getClass().getMethod("location").invoke(v); if (loc != null) return loc.toString(); } catch (Exception ignored) {}
+                                        return v.toString();
+                                    }
+                                } else {
+                                    return key.toString();
+                                }
+                            }
+                        } catch (ReflectiveOperationException ignored) {}
                     }
-                } catch (ReflectiveOperationException ignored) {
-                }
+                } catch (ReflectiveOperationException ignored) {}
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
 
         return "";
     }
@@ -913,28 +943,22 @@ public final class Vanilla {
         } catch (Exception ignored) {}
     }
 
+    private static net.minecraft.client.KeyMapping.Category meteorKeyCategory;
+
     /** Universal key mapping creation (26.x adds a Category argument). */
     public static net.minecraft.client.KeyMapping createKeyMapping(String name, Object type, int code) {
-        try {
-            Class<?> categoryClass = Class.forName("net.minecraft.client.KeyMapping$Category");
-            Object category = categoryClass.getMethod("register", net.minecraft.resources.Identifier.class)
-                .invoke(null, net.minecraft.resources.Identifier.parse("meteor-client"));
-            return net.minecraft.client.KeyMapping.class.getConstructor(String.class, int.class, int.class, categoryClass)
-                .newInstance(name, type, code, category);
-        } catch (Exception e) {
-            for (java.lang.reflect.Constructor<?> c : net.minecraft.client.KeyMapping.class.getConstructors()) {
-                Class<?>[] ps = c.getParameterTypes();
-                if (ps.length == 3 && ps[0] == String.class && ps[2] == int.class && ps[1].isInstance(type)) {
-                    try { return (net.minecraft.client.KeyMapping) c.newInstance(name, type, code); }
-                    catch (Exception ignored) { return null; }
-                }
-                if (ps.length == 4 && ps[0] == String.class && ps[3] == int.class) {
-                    try { return (net.minecraft.client.KeyMapping) c.newInstance(name, ps[1].getEnumConstants()[0], code, ps[2].getEnumConstants()[0]); }
-                    catch (Exception ignored) { return null; }
-                }
+        if (meteorKeyCategory == null) {
+            net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.parse("meteor-client");
+            try {
+                meteorKeyCategory = net.minecraft.client.KeyMapping.Category.register(id);
+            } catch (IllegalArgumentException e) {
+                meteorKeyCategory = new net.minecraft.client.KeyMapping.Category(id);
             }
-            return null;
         }
+        if (type instanceof com.mojang.blaze3d.platform.InputConstants.Type t) {
+            return new net.minecraft.client.KeyMapping(name, t, code, meteorKeyCategory);
+        }
+        return new net.minecraft.client.KeyMapping(name, code, meteorKeyCategory);
     }
 
     /** Universal camera access across versions. */
@@ -984,6 +1008,10 @@ public final class Vanilla {
             Class<?>[] p = c.getParameterTypes();
             try {
                 if (p.length == 3) return (net.minecraft.client.User) c.newInstance(name, uuid, token);
+                if (p.length == 5) {
+                    return (net.minecraft.client.User) c.newInstance(name, uuid, token,
+                        java.util.Optional.empty(), java.util.Optional.empty());
+                }
                 if (p.length == 6) {
                     Object type = p[5].getEnumConstants()[0];
                     return (net.minecraft.client.User) c.newInstance(name, uuid, token,
@@ -1240,6 +1268,7 @@ public final class Vanilla {
     }
 
     public static boolean matchesKey(net.minecraft.client.KeyMapping mapping, net.minecraft.client.input.KeyEvent event) {
+        if (mapping == null || event == null) return false;
         for (java.lang.reflect.Method m : mapping.getClass().getMethods()) {
             if (m.getName().equals("matches") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isInstance(event)) {
                 try { return (boolean) m.invoke(mapping, event); } catch (Exception ignored) {}
@@ -1256,6 +1285,7 @@ public final class Vanilla {
     }
 
     public static boolean matchesMouse(net.minecraft.client.KeyMapping mapping, net.minecraft.client.input.MouseButtonEvent event) {
+        if (mapping == null || event == null) return false;
         for (java.lang.reflect.Method m : mapping.getClass().getMethods()) {
             if (m.getName().equals("matchesMouse") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isInstance(event)) {
                 try { return (boolean) m.invoke(mapping, event); } catch (Exception ignored) {}

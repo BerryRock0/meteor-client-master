@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.utils.render.color;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import net.minecraft.ChatFormatting;
@@ -89,15 +90,25 @@ public class SettingColor extends Color {
 
     @Override
     public CompoundTag toTag() {
-        CompoundTag tag = super.toTag();
-        tag.putBoolean("rainbow", rainbow);
-        return tag;
+        return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson());
     }
 
     @Override
     public SettingColor fromTag(CompoundTag tag) {
-        super.fromTag(tag);
-        rainbow = Nbt.getBooleanOr(tag, "rainbow", false);
+        return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag));
+    }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = super.toJson();
+        json.addProperty("rainbow", rainbow);
+        return json;
+    }
+
+    @Override
+    public SettingColor fromJson(JsonObject json) {
+        super.fromJson(json);
+        rainbow = json != null && json.has("rainbow") && json.get("rainbow").getAsBoolean();
         return this;
     }
 

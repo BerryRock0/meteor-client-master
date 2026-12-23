@@ -49,186 +49,134 @@ import net.minecraft.world.phys.AABB;
 import java.util.ArrayList;
 import java.util.List;
 
-public class KillAura extends Module {
-    private final SettingGroup sgGeneral = settings.getDefaultGroup();
-    private final SettingGroup sgTargeting = settings.createGroup("Targeting");
-    private final SettingGroup sgTiming = settings.createGroup("Timing");
+public class KillAura extends Module
+{
+	private final SettingGroup sgBehaviour = settings.createGroup("Behaviour");
+	private final SettingGroup sgFilters = settings.createGroup("Filters");
+    private final SettingGroup sgTargets = settings.createGroup("Targets");
 
-    // General
-
-    private final Setting<AttackItems> attackWhenHolding = sgGeneral.add(new EnumSetting.Builder<AttackItems>()
-        .name("attack-when-holding")
-        .description("Only attacks an entity when a specified item is in your hand.")
-        .defaultValue(AttackItems.Weapons)
+	//Behaviour
+    private final Setting<Double> range = sgBehaviour.add(new DoubleSetting.Builder()
+        .name("range")
+        .description("The maximum range the entity can be to attack it.")
+        .defaultValue(4.5)
         .build()
     );
 
-    private final Setting<List<String>> weapons = sgGeneral.add(new StringListSetting.Builder()
-        .name("selected-weapon-types")
-        .description("Which types of weapons to attack with (if you select the diamond sword, any type of sword may be used to attack).")
-        .defaultValue("diamond_sword", "diamond_axe", "trident")
-        .visible(() -> attackWhenHolding.get() == AttackItems.Weapons)
+    private final Setting<Double> wallsRange = sgBehaviour.add(new DoubleSetting.Builder()
+        .name("walls-range")
+        .description("The maximum range the entity can be attacked through walls.")
+        .defaultValue(3.5)
+        .build()
+    );	
+	
+	private final Setting<Integer> maxTargets = sgBehaviour.add(new IntSetting.Builder()
+        .name("max-targets")
+        .description("How many entities to target at once.")
+        .defaultValue(1)
+        .build()
+    );	
+
+	    private final Setting<Boolean> customDelay = sgBehaviour.add(new BoolSetting.Builder()
+        .name("custom-delay")
+        .description("Use a custom delay instead of the vanilla cooldown.")
+        .defaultValue(false)
+        .build()
+    );    
+	
+
+	private final Setting<Integer> hitDelay = sgBehaviour.add(new IntSetting.Builder()
+        .name("hit-delay")
+        .description("How fast you hit the entity in ticks.")
+        .defaultValue(11)
         .build()
     );
-
-    private final Setting<RotationMode> rotation = sgGeneral.add(new EnumSetting.Builder<RotationMode>()
+	
+	private final Setting<RotationMode> rotation = sgBehaviour.add(new EnumSetting.Builder<RotationMode>()
         .name("rotate")
         .description("Determines when you should rotate towards the target.")
         .defaultValue(RotationMode.Always)
         .build()
     );
-
-    private final Setting<Boolean> autoSwitch = sgGeneral.add(new BoolSetting.Builder()
-        .name("auto-switch")
-        .description("Switches to an acceptable weapon when attacking the target.")
-        .defaultValue(false)
-        .build()
-    );
-
-    private final Setting<Boolean> swapBack = sgGeneral.add(new BoolSetting.Builder()
-        .name("swap-back")
-        .description("Switches to your previous slot when done attacking the target.")
-        .defaultValue(false)
-        .visible(autoSwitch::get)
-        .build()
-    );
-
-    // Targeting
-
-    private final Setting<List<String>> entities = sgTargeting.add(new StringListSetting.Builder()
-        .name("entities")
-        .description("Entities to attack.")
-        .defaultValue("player")
-        .build()
-    );
-
-    private final Setting<SortPriority> priority = sgTargeting.add(new EnumSetting.Builder<SortPriority>()
+	
+	private final Setting<SortPriority> priority = sgBehaviour.add(new EnumSetting.Builder<SortPriority>()
         .name("priority")
         .description("How to filter targets within range.")
         .defaultValue(SortPriority.ClosestAngle)
         .build()
     );
 
-    private final Setting<Integer> maxTargets = sgTargeting.add(new IntSetting.Builder()
-        .name("max-targets")
-        .description("How many entities to target at once.")
-        .defaultValue(1)
-        .min(1)
-        .sliderRange(1, 5)
-        .build()
-    );
 
-    private final Setting<Double> range = sgTargeting.add(new DoubleSetting.Builder()
-        .name("range")
-        .description("The maximum range the entity can be to attack it.")
-        .defaultValue(4.5)
-        .min(0)
-        .sliderMax(6)
-        .build()
-    );
-
-    private final Setting<Double> wallsRange = sgTargeting.add(new DoubleSetting.Builder()
-        .name("walls-range")
-        .description("The maximum range the entity can be attacked through walls.")
-        .defaultValue(3.5)
-        .min(0)
-        .sliderMax(6)
-        .build()
-    );
-
-    private final Setting<EntityAgeTest> passiveMobAgeFilter = sgTargeting.add(new EnumSetting.Builder<EntityAgeTest>()
+	
+	//Filters
+    private final Setting<EntityAgeTest> passiveMobAgeFilter = sgFilters.add(new EnumSetting.Builder<EntityAgeTest>()
         .name("passive-mob-age-filter")
         .description("Determines the age of passive mobs to target (animals, villagers).")
         .defaultValue(EntityAgeTest.Adult)
         .build()
     );
 
-    private final Setting<EntityAgeTest> hostileMobAgeFilter = sgTargeting.add(new EnumSetting.Builder<EntityAgeTest>()
+    private final Setting<EntityAgeTest> hostileMobAgeFilter = sgFilters.add(new EnumSetting.Builder<EntityAgeTest>()
         .name("hostile-mob-age-filter")
         .description("Determines the age of hostile mobs to target (zombies, piglins, hoglins, zoglins).")
         .defaultValue(EntityAgeTest.Both)
         .build()
     );
 
-    private final Setting<Boolean> ignoreNamed = sgTargeting.add(new BoolSetting.Builder()
-        .name("ignore-named")
+    private final Setting<Boolean> attackNamed = sgFilters.add(new BoolSetting.Builder()
+        .name("attack-named")
         .description("Whether or not to attack mobs with a name.")
         .defaultValue(false)
         .build()
     );
 
-    private final Setting<Boolean> ignorePassive = sgTargeting.add(new BoolSetting.Builder()
-        .name("ignore-passive")
+    private final Setting<Boolean> attackPassive = sgFilters.add(new BoolSetting.Builder()
+        .name("attack-passive")
         .description("Will only attack sometimes passive mobs if they are targeting you.")
         .defaultValue(true)
         .build()
     );
 
-    private final Setting<Boolean> ignoreTamed = sgTargeting.add(new BoolSetting.Builder()
-        .name("ignore-tamed")
+    private final Setting<Boolean> attackTamed = sgFilters.add(new BoolSetting.Builder()
+        .name("attack-tamed")
         .description("Will avoid attacking mobs you tamed.")
         .defaultValue(false)
         .build()
-    );
+    );	
 
-    // Timing
-
-    private final Setting<Boolean> tpsSync = sgTiming.add(new BoolSetting.Builder()
-        .name("TPS-sync")
-        .description("Tries to sync attack delay with the server's TPS.")
-        .defaultValue(true)
+	//Targets
+	private final Setting<List<String>> entities = sgTargets.add(new StringListSetting.Builder()
+        .name("entities")
+        .description("Entities to attack.")
+        .defaultValue("player")
         .build()
     );
 
-    private final Setting<Boolean> customDelay = sgTiming.add(new BoolSetting.Builder()
-        .name("custom-delay")
-        .description("Use a custom delay instead of the vanilla cooldown.")
-        .defaultValue(false)
-        .build()
-    );
 
-    private final Setting<Integer> hitDelay = sgTiming.add(new IntSetting.Builder()
-        .name("hit-delay")
-        .description("How fast you hit the entity in ticks.")
-        .defaultValue(11)
-        .min(0)
-        .sliderMax(60)
-        .visible(customDelay::get)
-        .build()
-    );
-
-    private final Setting<Integer> switchDelay = sgTiming.add(new IntSetting.Builder()
-        .name("switch-delay")
-        .description("How many ticks to wait before hitting an entity after switching hotbar slots.")
-        .defaultValue(0)
-        .min(0)
-        .sliderMax(10)
-        .build()
-    );
     private final List<Entity> targets = new ArrayList<>();
     private int switchTimer, hitTimer;
-    public boolean attacking, swapped;
-    public static int previousSlot;
+    public boolean attacking;
 
     public KillAura() {
         super(Categories.Combat, "kill-aura", "Attacks specified entities around you.");
     }
 
     @Override
-    public void onActivate() {
-        previousSlot = -1;
-        swapped = false;
-    }
+    public void onActivate()
+    {}
 
     @Override
-    public void onDeactivate() {
+    public void onDeactivate()
+    {
         targets.clear();
         stopAttacking();
     }
 
     @EventHandler
-    private void onTick(TickEvent.Pre event) {
-        if (!mc.player.isAlive() || PlayerUtils.getGameMode() == GameType.SPECTATOR) {
+    private void onTick(TickEvent.Pre event)
+    {
+        if (!mc.player.isAlive() || PlayerUtils.getGameMode() == GameType.SPECTATOR)
+        {
             stopAttacking();
             return;
         }
@@ -236,122 +184,123 @@ public class KillAura extends Module {
         targets.clear();
         TargetUtils.getList(targets, this::entityCheck, priority.get(), maxTargets.get());
 
-        if (targets.isEmpty()) {
+        if (targets.isEmpty())
+        {
             stopAttacking();
             return;
         }
 
         Entity primary = targets.getFirst();
-
-        if (autoSwitch.get()) {
-            FindItemResult weaponResult = new FindItemResult(InventoryUtils.getSelectedSlot(mc.player.getInventory()), -1);
-            if (attackWhenHolding.get() == AttackItems.Weapons)
-                weaponResult = InvUtils.find(this::acceptableWeapon, 0, 8);
-
-            if (!swapped) {
-                previousSlot = InventoryUtils.getSelectedSlot(mc.player.getInventory());
-                swapped = true;
-            }
-
-            InvUtils.swap(weaponResult.slot(), false);
-        }
-
-        if (!acceptableWeapon(mc.player.getMainHandItem())) {
-            stopAttacking();
-            return;
-        }
-
+        
         attacking = true;
+        
         if (rotation.get() == RotationMode.Always)
             Rotations.rotate(Rotations.getYaw(primary), Rotations.getPitch(primary, Target.Body));
 
-        if (delayCheck()) targets.forEach(this::attack);
+        if (delayCheck())
+			targets.forEach(this::attack);
     }
 
     @EventHandler
-    private void onSendPacket(PacketEvent.Send event) {
-        if (event.packet instanceof ServerboundSetCarriedItemPacket) {
-            switchTimer = switchDelay.get();
-        }
-    }
+    private void onSendPacket(PacketEvent.Send event)
+    {}
 
-    private void stopAttacking() {
-        if (!attacking) return;
+    private void stopAttacking()
+    {
+        if (!attacking)
+			return;
 
         attacking = false;
-        if (swapBack.get() && swapped) {
-            InvUtils.swap(previousSlot, false);
-            swapped = false;
-        }
     }
 
-    private boolean entityCheck(Entity entity) {
-        if (entity.equals(mc.player) || entity.equals(mc.getCameraEntity())) return false;
+    private boolean entityCheck(Entity entity)
+    {
+		AABB hitbox = entity.getBoundingBox();
+		
+        if (entity.equals(mc.player) || entity.equals(mc.getCameraEntity()))
+			return false;
+			
         if ((entity instanceof LivingEntity livingEntity && livingEntity.isDeadOrDying()) || !entity.isAlive())
             return false;
 
-        AABB hitbox = entity.getBoundingBox();
         if (!PlayerUtils.isWithin(
             MathUtils.clamp(mc.player.getX(), hitbox.minX, hitbox.maxX),
             MathUtils.clamp(mc.player.getY(), hitbox.minY, hitbox.maxY),
             MathUtils.clamp(mc.player.getZ(), hitbox.minZ, hitbox.maxZ),
             range.get()
-        )) return false;
+        )) 
+        return false;
 
-        if (!TypeMatch.isIn(entities.get(), entity.getType())) return false;
-        if (ignoreNamed.get() && entity.hasCustomName()) return false;
-        if (!PlayerUtils.canSeeEntity(entity) && !PlayerUtils.isWithin(entity, wallsRange.get())) return false;
-        if (ignoreTamed.get()) {
-            if (entity instanceof OwnableEntity tameable
-                && tameable.getOwner() != null
-                && tameable.getOwner().equals(mc.player)
-            ) return false;
+        if (!TypeMatch.isIn(entities.get(), entity.getType()))
+			return false;
+			
+        if (entity.hasCustomName())
+			return attackNamed.get();
+
+			
+        if (!PlayerUtils.canSeeEntity(entity) && !PlayerUtils.isWithin(entity, wallsRange.get()))
+			return false;
+        
+        if (entity instanceof OwnableEntity tameable) 
+			if(tameable.getOwner() != null && tameable.getOwner().equals(mc.player))
+				return attackTamed.get();
+
+        if (Vanilla.isEnderman(entity) && !Vanilla.isCreepy(entity))
+			return attackPassive.get();
+				
+        if ((entity instanceof Piglin || entity instanceof ZombifiedPiglin || entity instanceof Wolf) && !((Mob) entity).isAggressive())
+            return attackPassive.get();
+        
+        if (entity instanceof Player player)
+        {
+            if (player.isCreative())
+				return false;
+				
+            if (!Friends.get().shouldAttack(player))
+				return false;
+				
+            if (player instanceof CloneEntity clone && clone.noHit)
+				return false;
         }
-        if (ignorePassive.get()) {
-            if (Vanilla.isEnderman(entity) && !Vanilla.isCreepy(entity)) return false;
-            if ((entity instanceof Piglin || entity instanceof ZombifiedPiglin || entity instanceof Wolf) && !((Mob) entity).isAggressive())
-                return false;
-        }
-        if (entity instanceof Player player) {
-            if (player.isCreative()) return false;
-            if (!Friends.get().shouldAttack(player)) return false;
-            if (player instanceof CloneEntity clone && clone.noHit) return false;
-        }
-        if (entity instanceof LivingEntity livingEntity) {
+        
+        if (entity instanceof LivingEntity livingEntity)
+        {
             // Hostile mobs with baby variants (zombies, piglins, hoglins, zoglins)
-            if (entity instanceof Zombie || entity instanceof Piglin
-                || entity instanceof Hoglin || entity instanceof Zoglin) {
+            if (entity instanceof Zombie || entity instanceof Piglin || entity instanceof Hoglin || entity instanceof Zoglin)
                 return hostileMobAgeFilter.get().test(livingEntity);
-            }
+
             // Passive mobs with baby variants (animals, villagers)
-            if (entity instanceof AgeableMob && (!(entity instanceof Frog || entity instanceof Parrot))) {
+            if (entity instanceof AgeableMob && (!(entity instanceof Frog || entity instanceof Parrot)))
                 passiveMobAgeFilter.get().test(livingEntity);
-            }
         }
         return true;
     }
 
-    private boolean delayCheck() {
-        if (switchTimer > 0) {
+    private boolean delayCheck() 
+    {
+        if (switchTimer > 0)
+        {
             switchTimer--;
             return false;
         }
 
         float delay = (customDelay.get()) ? hitDelay.get() : 0.5f;
-        if (tpsSync.get()) delay /= (TickRate.INSTANCE.getTickRate() / 20);
-
-        if (customDelay.get()) {
-            if (hitTimer < delay) {
+        if (customDelay.get())
+        {
+            if (hitTimer < delay)
+            {
                 hitTimer++;
                 return false;
             }
+
             return true;
         }
 
         return mc.player.getAttackStrengthScale(delay) >= 1;
     }
 
-    private void attack(Entity target) {
+    private void attack(Entity target)
+    {
         if (rotation.get() == RotationMode.OnHit)
             Rotations.rotate(Rotations.getYaw(target), Rotations.getPitch(target, Target.Body));
 
@@ -361,36 +310,31 @@ public class KillAura extends Module {
         hitTimer = 0;
     }
 
-    private boolean acceptableWeapon(ItemStack stack) {
-        if (attackWhenHolding.get() == AttackItems.All) return true;
+    public Entity getTarget()
+    {
+        if (!targets.isEmpty())
+			return targets.getFirst();
 
-        if (TypeMatch.containsId(weapons.get(), "diamond_sword") && stack.is(ItemTags.SWORDS)) return true;
-        if (TypeMatch.containsId(weapons.get(), "diamond_axe") && stack.is(ItemTags.AXES)) return true;
-        if (TypeMatch.containsId(weapons.get(), "diamond_pickaxe") && stack.is(ItemTags.PICKAXES)) return true;
-        if (TypeMatch.containsId(weapons.get(), "diamond_shovel") && stack.is(ItemTags.SHOVELS)) return true;
-        if (TypeMatch.containsId(weapons.get(), "diamond_hoe") && stack.is(ItemTags.HOES)) return true;
-        if (Vanilla.isMace(stack)) return true;
-        if (TypeMatch.containsId(weapons.get(), "diamond_spear") && Vanilla.isSpear(stack)) return true;
-        return TypeMatch.containsId(weapons.get(), "trident") && stack.getItem() instanceof TridentItem;
-    }
-
-    public Entity getTarget() {
-        if (!targets.isEmpty()) return targets.getFirst();
         return null;
     }
 
     @Override
-    public String getInfoString() {
-        if (!targets.isEmpty()) return EntityUtils.getName(getTarget());
+    public String getInfoString()
+    {
+        if (!targets.isEmpty())
+			return EntityUtils.getName(getTarget());
+
         return null;
     }
 
-    public enum AttackItems {
+    public enum AttackItems
+    {
         Weapons,
         All
     }
 
-    public enum RotationMode {
+    public enum RotationMode
+    {
         Always,
         OnHit,
         None

@@ -46,18 +46,46 @@ public interface PoseStack2D {
             this.stack = stack;
             this.push = find(stack.getClass(), new String[]{"pushMatrix", "pushPose", "push"}, 0);
             this.pop = find(stack.getClass(), new String[]{"popMatrix", "popPose", "pop"}, 0);
-            this.scale2 = find(stack.getClass(), new String[]{"scale"}, 2, 3);
-            this.scale1 = find(stack.getClass(), new String[]{"scale"}, 1);
-            this.translate2 = find(stack.getClass(), new String[]{"translate"}, 2, 3);
+            this.scale2 = findNumeric(stack.getClass(), new String[]{"scale"}, 2, 3);
+            this.scale1 = findNumeric(stack.getClass(), new String[]{"scale"}, 1);
+            this.translate2 = findNumeric(stack.getClass(), new String[]{"translate"}, 2, 3);
         }
 
-        private static Method find(Class<?> type, String[] names, int... argCounts) {
+        private static boolean isNumeric(Class<?> t) {
+            return t == float.class || t == Float.class || t == double.class || t == Double.class
+                || t == int.class || t == Integer.class || t == long.class || t == Long.class;
+        }
+
+        private static Method findNumeric(Class<?> type, String[] names, int... argCounts) {
             for (int count : argCounts) {
                 for (String name : names) {
                     for (Method m : type.getMethods()) {
                         if (m.getName().equals(name) && m.getParameterCount() == count) {
-                            m.setAccessible(true);
-                            return m;
+                            boolean allNumeric = true;
+                            for (Class<?> p : m.getParameterTypes()) {
+                                if (!isNumeric(p)) { allNumeric = false; break; }
+                            }
+                            if (allNumeric) {
+                                m.setAccessible(true);
+                                return m;
+                            }
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static Method find(Class<?> type, String[] names, int... argCounts) {
+            Method m = findNumeric(type, names, argCounts);
+            if (m != null) return m;
+            // Fallback: non-numeric signature (legacy compatibility)
+            for (int count : argCounts) {
+                for (String name : names) {
+                    for (Method mm : type.getMethods()) {
+                        if (mm.getName().equals(name) && mm.getParameterCount() == count) {
+                            mm.setAccessible(true);
+                            return mm;
                         }
                     }
                 }
@@ -74,7 +102,11 @@ public interface PoseStack2D {
         }
 
         private static Object numeric(Method method, int index, float value) {
-            return method.getParameterTypes()[index] == double.class ? (double) value : value;
+            Class<?> type = method.getParameterTypes()[index];
+            if (type == double.class || type == Double.class) return (double) value;
+            if (type == int.class || type == Integer.class) return (int) value;
+            if (type == long.class || type == Long.class) return (long) value;
+            return value;
         }
 
         @Override public void push() { invoke(push); }
@@ -87,7 +119,10 @@ public interface PoseStack2D {
         }
 
         @Override public void scale(float scale) {
-            invoke(scale1, numeric(scale1, 0, scale));
+            // Matrix3x2fStack.scale(float, float) is selected for the two-argument overload; the
+            // one-argument overload on older stacks may take a different numeric type.
+            if (scale1 != null) invoke(scale1, numeric(scale1, 0, scale));
+            else scale(scale, scale);
         }
 
         @Override public void translate(float x, float y) {

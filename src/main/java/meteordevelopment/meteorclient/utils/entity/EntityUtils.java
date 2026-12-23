@@ -50,54 +50,32 @@ public class EntityUtils {
     }
 
     public static boolean isAttackable(EntityType<?> type) {
-        return !TypeMatch.isIn(TypeIds.ATTACKABLE_BLACKLIST, type);
+        return meteordevelopment.meteorclient.mc.EntityApi.isAttackable(type);
     }
 
     public static boolean isRideable(EntityType<?> type) {
-        return TypeMatch.isIn(TypeIds.RIDEABLE, type);
+        return meteordevelopment.meteorclient.mc.EntityApi.isRideable(type);
     }
 
     public static float getTotalHealth(LivingEntity target) {
-        return target.getHealth() + target.getAbsorptionAmount();
+        return meteordevelopment.meteorclient.mc.EntityApi.getTotalHealth(target);
     }
 
     public static int getPing(Player player) {
-        if (mc.getConnection() == null) return 0;
-
-        PlayerInfo playerListEntry = mc.getConnection().getPlayerInfo(player.getUUID());
-        if (playerListEntry == null) return 0;
-        return playerListEntry.getLatency();
+        return meteordevelopment.meteorclient.mc.EntityApi.getPing(player);
     }
 
     public static GameType getGameMode(Player player) {
-        if (player == null) return null;
-        PlayerInfo playerListEntry = mc.getConnection().getPlayerInfo(player.getUUID());
-        if (playerListEntry == null) return null;
-        return playerListEntry.getGameMode();
+        return meteordevelopment.meteorclient.mc.EntityApi.getGameMode(player);
     }
 
     @SuppressWarnings("deprecation") // Use of AbstractBlock.AbstractBlockState#blocksMovement
     public static boolean isAboveWater(Entity entity) {
-        BlockPos.MutableBlockPos blockPos = entity.blockPosition().mutable();
-        int bottom = mc.level.getMinY();
-
-        while (blockPos.getY() > bottom) {
-            BlockState state = mc.level.getBlockState(blockPos);
-
-            if (Vanilla.blocksMotion(state)) break;
-
-            if (state.getFluidState().is(FluidTags.WATER)) {
-                return true;
-            }
-
-            blockPos.move(0, -1, 0);
-        }
-
-        return false;
+        return meteordevelopment.meteorclient.mc.EntityApi.isAboveWater(entity);
     }
 
     public static boolean isInCobweb(Entity entity) {
-        return mc.level.getBlockStatesIfLoaded(entity.getBoundingBox()).anyMatch(state -> state.is(Blocks.COBWEB));
+        return meteordevelopment.meteorclient.mc.EntityApi.isInCobweb(entity);
     }
 
     public static boolean isInRenderDistance(Entity entity) {

@@ -14,7 +14,7 @@ import meteordevelopment.meteorclient.utils.misc.ISerializable;
 import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.meteorclient.utils.world.Dimension;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.nbt.CompoundTag;
+import com.google.gson.JsonObject;
 
 public abstract class BaseMarker implements ISerializable<BaseMarker> {
     public final Settings settings = new Settings();
@@ -92,17 +92,22 @@ public abstract class BaseMarker implements ISerializable<BaseMarker> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
-        tag.put("settings", settings.toTag());
-        return tag;
+    public net.minecraft.nbt.CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
+
+    @Override
+    public BaseMarker fromTag(net.minecraft.nbt.CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+        return json;
     }
 
     @Override
-    public BaseMarker fromTag(CompoundTag tag) {
-        CompoundTag settingsTag = (CompoundTag) tag.get("settings");
-        if (settingsTag != null) settings.fromTag(settingsTag);
-
+    public BaseMarker fromJson(JsonObject json) {
+        if (json != null && json.has("settings") && json.get("settings").isJsonObject()) settings.fromJson(json.getAsJsonObject("settings"));
         return this;
     }
 }

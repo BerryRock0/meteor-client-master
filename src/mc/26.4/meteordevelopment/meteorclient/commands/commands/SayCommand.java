@@ -5,8 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.mc.Vanilla;
 import meteordevelopment.meteorclient.mixin.ClientPacketListenerAccessor;
@@ -26,26 +24,4 @@ public class SayCommand extends Command {
         super("say", "Sends messages in chat.");
     }
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.then(argument("message", StringArgumentType.greedyString()).executes(context -> {
-            String msg = context.getArgument("message", String.class);
-            Script script = MeteorStarscript.compile(msg);
-
-            if (script != null) {
-                String message = MeteorStarscript.run(script);
-
-                if (message != null) {
-                    Instant instant = Instant.now();
-                    long l = SigningCryptoUtils.SaltSupplier.getLong();
-                    ClientPacketListener handler = mc.getConnection();
-                    LastSeenMessagesTracker.Update lastSeenMessages = ((ClientPacketListenerAccessor) handler).meteor$getLastSeenMessages().generateAndApplyUpdate();
-                    MessageSignature messageSignatureData = ((ClientPacketListenerAccessor) handler).meteor$getSignedMessageEncoder().pack(new SignedMessageBody(message, instant, l, lastSeenMessages.lastSeen()));
-                    handler.send(Vanilla.chat(message, instant, l, messageSignatureData, lastSeenMessages.update()));
-                }
-            }
-
-            return SINGLE_SUCCESS;
-        }));
-    }
 }

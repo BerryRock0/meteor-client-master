@@ -5,6 +5,10 @@
 
 package meteordevelopment.meteorclient.systems;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.files.StreamUtils;
 import meteordevelopment.meteorclient.utils.misc.ISerializable;
@@ -15,6 +19,9 @@ import org.apache.commons.io.FilenameUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -23,6 +30,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public abstract class System<T> implements ISerializable<T> {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
     private final String name;
     private File file;
 
@@ -33,8 +42,9 @@ public abstract class System<T> implements ISerializable<T> {
         this.name = name;
 
         if (name != null) {
-            this.file = new File(MeteorClient.FOLDER, name + ".nbt");
-            this.isFirstInit = !file.exists();
+            this.file = new File(MeteorClient.FOLDER, name + ".json");
+            File legacy = new File(MeteorClient.FOLDER, name + ".nbt");
+            this.isFirstInit = !file.exists() && !legacy.exists();
         }
     }
 
@@ -45,12 +55,14 @@ public abstract class System<T> implements ISerializable<T> {
         File file = getFile();
         if (file == null) return;
 
-        CompoundTag tag = toTag();
-        if (tag == null) return;
+        JsonObject json = toJson();
+        if (json == null) return;
 
         try {
             File tempFile = File.createTempFile(MeteorClient.MOD_ID, file.getName());
-            NbtIo.write(tag, tempFile.toPath());
+            try (BufferedWriter writer = Files.newBufferedWriter(tempFile.toPath(), StandardCharsets.UTF_8)) {
+                GSON.toJson(json, writer);
+            }
 
             if (folder != null) file = new File(folder, file.getName());
 
@@ -79,11 +91,25 @@ public abstract class System<T> implements ISerializable<T> {
         try {
             if (folder != null) file = new File(folder, file.getName());
 
-            if (file.exists()) {
+            File jsonFile = file;
+            File nbtFile = new File(file.getParentFile(), FilenameUtils.removeExtension(file.getName()) + ".nbt");
+            if (!jsonFile.exists() && nbtFile.exists()) {
+                // Legacy NBT migration path
                 try {
-                    fromTag(NbtIo.read(file.toPath()));
-                } catch (ReportedException e) {
-                    String backupName = FilenameUtils.removeExtension(file.getName()) + "-" + ZonedDateTime.now().format(DATE_TIME_FORMATTER) + ".backup.nbt";
+                    fromTag(NbtIo.read(nbtFile.toPath()));
+                    return;
+                } catch (Throwable e) {
+                    MeteorClient.LOG.error("Error loading legacy NBT {}. Possibly corrupted?", this.name, e);
+                    return;
+                }
+            }
+
+            if (jsonFile.exists()) {
+                try (BufferedReader reader = Files.newBufferedReader(jsonFile.toPath(), StandardCharsets.UTF_8)) {
+                    JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                    fromJson(json);
+                } catch (Throwable e) {
+                    String backupName = FilenameUtils.removeExtension(file.getName()) + "-" + ZonedDateTime.now().format(DATE_TIME_FORMATTER) + ".backup.json";
                     File backup = new File(file.getParentFile(), backupName);
 
                     try {

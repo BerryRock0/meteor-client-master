@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.waypoints;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -54,7 +55,7 @@ public class Waypoint implements ISerializable<Waypoint> {
     public Setting<SettingColor> color = sgVisual.add(new ColorSetting.Builder()
         .name("color")
         .description("The color of the waypoint.")
-        .defaultValue(MeteorClient.ADDON.color.toSetting())
+        .defaultValue(new SettingColor(145, 61, 226))
         .build()
     );
 
@@ -137,6 +138,16 @@ public class Waypoint implements ISerializable<Waypoint> {
         fromTag(nbt);
     }
 
+    public Waypoint(JsonObject json) {
+        UUID u = null;
+        if (json != null && json.has("uuid")) {
+            try { u = UUID.fromString(json.get("uuid").getAsString()); } catch (Exception ignored) {}
+        }
+        uuid = u != null ? u : UUID.randomUUID();
+        createdAt = System.currentTimeMillis();
+        fromJson(json);
+    }
+
     public void renderIcon(double x, double y, double a, double size) {
         McTexture texture = Waypoints.get().icons.get(icon.get());
         if (texture == null) return;
@@ -146,7 +157,7 @@ public class Waypoint implements ISerializable<Waypoint> {
 
         Renderer2D.TEXTURE.begin();
         Renderer2D.TEXTURE.texQuad(x, y, size, size, color.get());
-        Vanilla.renderTexture(Renderer2D.TEXTURE, texture);
+        meteordevelopment.meteorclient.renderer.Graphics.renderTexture(Renderer2D.TEXTURE, texture);
 
         color.get().a = preA;
     }
@@ -219,21 +230,27 @@ public class Waypoint implements ISerializable<Waypoint> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        Nbt.store(tag, "uuid", UUIDUtil.CODEC, uuid);
-        tag.put("settings", settings.toTag());
+    @Override
+    public Waypoint fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("uuid", uuid.toString());
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+        return json;
     }
 
     @Override
-    public Waypoint fromTag(CompoundTag tag) {
-        if (tag.contains("settings")) {
-            settings.fromTag(Nbt.getCompoundOrEmpty(tag, "settings"));
+    public Waypoint fromJson(JsonObject json) {
+        if (json != null && json.has("settings") && json.get("settings").isJsonObject()) {
+            settings.fromJson(json.getAsJsonObject("settings"));
+        } else if (json != null) {
+            settings.fromJson(json);
         }
-
         return this;
     }
 

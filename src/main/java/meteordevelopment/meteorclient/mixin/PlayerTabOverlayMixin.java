@@ -8,7 +8,6 @@ package meteordevelopment.meteorclient.mixin;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.render.BetterTab;
 import meteordevelopment.meteorclient.utils.misc.MathUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

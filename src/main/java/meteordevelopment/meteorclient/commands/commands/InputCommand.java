@@ -5,8 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.datafixers.util.Pair;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.commands.Command;
@@ -43,74 +41,6 @@ public class InputCommand extends Command {
         super("input", "Keyboard input simulation.");
     }
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        for (Pair<KeyMapping, String> keyBinding : holdKeys) {
-            builder.then(literal(keyBinding.getSecond())
-                .executes(_ -> {
-                    activeHandlers.add(new KeypressHandler(keyBinding.getFirst(), 1));
-                    return SINGLE_SUCCESS;
-                })
-                .then(argument("ticks", IntegerArgumentType.integer(1))
-                    .executes(context -> {
-                        activeHandlers.add(new KeypressHandler(keyBinding.getFirst(), context.getArgument("ticks", Integer.class)));
-                        return SINGLE_SUCCESS;
-                    })
-                )
-            );
-        }
-
-        for (Pair<KeyMapping, String> keyBinding : pressKeys) {
-            builder.then(literal(keyBinding.getSecond())
-                .executes(_ -> {
-                    press(keyBinding.getFirst());
-                    return SINGLE_SUCCESS;
-                })
-            );
-        }
-
-        for (KeyMapping keyBinding : mc.options.keyHotbarSlots) {
-            builder.then(literal(keyBinding.getName().substring(4))
-                .executes(_ -> {
-                    press(keyBinding);
-                    return SINGLE_SUCCESS;
-                })
-            );
-        }
-
-        builder.then(literal("clear").executes(_ -> {
-            if (activeHandlers.isEmpty()) warning("No active keypress handlers.");
-            else {
-                info("Cleared all keypress handlers.");
-                activeHandlers.forEach(MeteorClient.EVENT_BUS::unsubscribe);
-                activeHandlers.clear();
-            }
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(literal("list").executes(_ -> {
-            if (activeHandlers.isEmpty()) warning("No active keypress handlers.");
-            else {
-                info("Active keypress handlers: ");
-                for (int i = 0; i < activeHandlers.size(); i++) {
-                    KeypressHandler handler = activeHandlers.get(i);
-                    info("(highlight)%d(default) - (highlight)%s %d(default) ticks left out of (highlight)%d(default).", i, I18n.get(handler.key.getName()), handler.ticks, handler.totalTicks);
-                }
-            }
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(literal("remove").then(argument("index", IntegerArgumentType.integer(0)).executes(ctx -> {
-            int index = IntegerArgumentType.getInteger(ctx, "index");
-            if (index >= activeHandlers.size()) warning("Index out of range.");
-            else {
-                info("Removed keypress handler.");
-                MeteorClient.EVENT_BUS.unsubscribe(activeHandlers.get(index));
-                activeHandlers.remove(index);
-            }
-            return SINGLE_SUCCESS;
-        })));
-    }
 
     private static void press(KeyMapping keyBinding) {
         KeyMappingAccessor accessor = (KeyMappingAccessor) keyBinding;

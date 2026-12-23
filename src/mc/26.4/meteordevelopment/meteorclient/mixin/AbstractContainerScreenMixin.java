@@ -7,7 +7,6 @@ package meteordevelopment.meteorclient.mixin;
 
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.misc.InventoryTweaks;
-import meteordevelopment.meteorclient.systems.modules.render.BetterTooltips;
 import meteordevelopment.meteorclient.systems.modules.render.ItemHighlight;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -113,27 +112,11 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     // Middle click open
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-        SlotWidget hoveredSlot = getSlotAt(event.x(), event.y());
-
-        if (tooltips.shouldOpenContents(event) && hoveredSlot != null && !hoveredSlot.slot().getItem().isEmpty() && getMenu().getCarried().isEmpty()) {
-            if (tooltips.openContent(hoveredSlot.slot().getItem())) {
-                cir.setReturnValue(true);
-            }
-        }
     }
 
     // Keyboard input for middle click open
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-        SlotWidget hoveredSlot = getHoveredSlot();
-
-        if (tooltips.shouldOpenContents(event) && hoveredSlot != null && !hoveredSlot.slot().getItem().isEmpty() && getMenu().getCarried().isEmpty()) {
-            if (tooltips.openContent(hoveredSlot.slot().getItem())) {
-                cir.setReturnValue(true);
-            }
-        }
     }
 
     // Item Highlight

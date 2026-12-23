@@ -11,7 +11,6 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.BreakIndicators;
 import meteordevelopment.meteorclient.systems.modules.render.ESP;
 import meteordevelopment.meteorclient.systems.modules.render.NoRender;
-import meteordevelopment.meteorclient.systems.modules.world.Ambience;
 import meteordevelopment.meteorclient.mc.MixinTargets;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -105,11 +104,6 @@ public abstract class LevelExtractorMixin {
         )
     )
     private void extractLevel$cloudColor(DeltaTracker deltaTracker, Camera camera, float deltaPartialTick, CallbackInfo ci) {
-        Ambience ambience = Modules.get().get(Ambience.class);
-        LevelRenderState levelRenderState = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState;
-        if (ambience.isActive() && ambience.customCloudColor.get()) {
-            levelRenderState.cloudColor = ambience.cloudColor.get().getPacked();
-        }
     }
 
     @Inject(method = "extractBlockDestroyAnimation", at = @At("HEAD"), cancellable = true)

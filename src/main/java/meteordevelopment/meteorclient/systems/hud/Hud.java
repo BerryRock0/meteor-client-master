@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.hud;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.compat.Compat;
@@ -282,41 +285,52 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
     // Serialization
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.putInt("__version__", 1);
+    @Override
+    public Hud fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        tag.putBoolean("active", active);
-        tag.put("settings", settings.toTag());
-        tag.put("elements", NbtUtils.listToTag(elements));
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("__version__", 1);
+        json.addProperty("active", active);
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
 
-        return tag;
+        JsonArray arr = new JsonArray();
+        for (HudElement element : elements) {
+            JsonObject e = element.toJson();
+            if (e != null) arr.add(e);
+        }
+        json.add("elements", arr);
+        return json;
     }
 
     @Override
-    public Hud fromTag(CompoundTag tag) {
-        if (!tag.contains("__version__")) {
+    public Hud fromJson(JsonObject json) {
+        if (json == null || !json.has("__version__")) {
             resetToDefaultElements();
             return this;
         }
 
-        Nbt.bool(tag, "active").ifPresent(active1 -> active = active1);
-        settings.fromTag(Nbt.getCompoundOrEmpty(tag, "settings"));
+        if (json.has("active")) active = json.get("active").getAsBoolean();
+        if (json.has("settings") && json.get("settings").isJsonObject()) settings.fromJson(json.getAsJsonObject("settings"));
 
-        // Elements
         elements.clear();
-
-        for (Tag e : Nbt.getListOrEmpty(tag, "elements")) {
-            CompoundTag c = (CompoundTag) e;
-            if (Nbt.string(c, "name").isEmpty()) continue;
-
-            HudElementInfo<?> info = infos.get(Nbt.string(c, "name").get());
-            if (info != null) {
-                HudElement element = info.create();
-                element.fromTag(c);
-                element.settings.registerColorSettings(null);
-                elements.add(element);
+        if (json.has("elements") && json.get("elements").isJsonArray()) {
+            for (JsonElement e : json.getAsJsonArray("elements")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject c = e.getAsJsonObject();
+                if (!c.has("name")) continue;
+                String name = c.get("name").getAsString();
+                HudElementInfo<?> info = infos.get(name);
+                if (info != null) {
+                    HudElement element = info.create();
+                    element.fromJson(c);
+                    element.settings.registerColorSettings(null);
+                    elements.add(element);
+                }
             }
         }
 

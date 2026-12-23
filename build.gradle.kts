@@ -62,6 +62,13 @@ repositories {
         name = "jitpack"
         url = uri("https://jitpack.io")
     }
+    // GitHub-hosted runners sometimes get HTTP 429 from Maven Central. A Google-hosted
+    // mirror serves the same artifacts and keeps the build from disabling MavenRepo after
+    // one rate-limited request; Maven Central remains as a fallback.
+    maven {
+        name = "mavenCentralMirror"
+        url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+    }
     mavenCentral()
 
     exclusiveContent {
@@ -246,6 +253,15 @@ val legacySourceDir = if (legacySourceCommit != null) {
                 "        public IExtensionRegistry getExtensions() {\n            return delegate.getExtensions();\n        }\n\n" +
                 "        @Override\n        public boolean couldTransformClass(MixinEnvironment environment, String className) { return false; }\n"))
         }
+        // Version-specific overrides in src/mc/<version> replace the matching snapshot files.
+        if (mcProperties.getProperty("version-sources") == "true") {
+            val overrides = File(rootDir, "src/mc/$mcVersion")
+            overrides.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.forEach { override ->
+                val original = File(legacyJava, override.relativeTo(overrides).path)
+                if (original.isFile) original.delete()
+            }
+        }
+
         val mixinJson = File(dir, "src/main/resources/meteor-client.mixins.json")
         if (mixinJson.isFile && optionalMixins.isNotEmpty()) {
             val filtered = mixinJson.readLines().filterNot { line ->
@@ -272,6 +288,7 @@ val launcher = sourceSets.create("launcher") {
 sourceSets.named("main") {
     if (legacySourceDir != null) {
         java.setSrcDirs(listOf(File(legacySourceDir, "src/main/java")))
+        if (mcProperties.getProperty("version-sources") == "true") java.srcDir("src/mc/$mcVersion")
         resources.setSrcDirs(listOf(File(legacySourceDir, "src/main/resources")))
     } else {
         java.srcDir("src/mc/$mcVersion")

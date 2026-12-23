@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.macros;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
@@ -54,6 +57,7 @@ public class Macros extends System<Macros> implements Iterable<Macro> {
 
     public void remove(Macro macro) {
         if (macros.remove(macro)) {
+            macro.stop();
             MeteorClient.EVENT_BUS.unsubscribe(macro);
             save();
         }
@@ -87,17 +91,35 @@ public class Macros extends System<Macros> implements Iterable<Macro> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
-        tag.put("macros", NbtUtils.listToTag(macros));
-        return tag;
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
+
+    @Override
+    public Macros fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (Macro macro : macros) {
+            JsonObject m = macro.toJson();
+            if (m != null) arr.add(m);
+        }
+        json.add("macros", arr);
+        return json;
     }
 
     @Override
-    public Macros fromTag(CompoundTag tag) {
-        for (Macro macro : macros) MeteorClient.EVENT_BUS.unsubscribe(macro);
+    public Macros fromJson(JsonObject json) {
+        for (Macro macro : macros) { macro.stop(); MeteorClient.EVENT_BUS.unsubscribe(macro); }
+        macros = new ArrayList<>();
 
-        macros = NbtUtils.listFromTag(Nbt.getListOrEmpty(tag, "macros"), Macro::new);
+        if (json != null && json.has("macros") && json.get("macros").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("macros")) {
+                if (!el.isJsonObject()) continue;
+                Macro macro = new Macro(el.getAsJsonObject());
+                macros.add(macro);
+            }
+        }
 
         for (Macro macro : macros) MeteorClient.EVENT_BUS.subscribe(macro);
         return this;

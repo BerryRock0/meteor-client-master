@@ -7,10 +7,8 @@ package meteordevelopment.meteorclient.commands.commands;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.commands.Command;
-import meteordevelopment.meteorclient.commands.arguments.PlayerArgumentType;
 import meteordevelopment.meteorclient.events.meteor.KeyInputEvent;
 import meteordevelopment.meteorclient.events.meteor.MouseClickEvent;
 import meteordevelopment.meteorclient.utils.misc.input.Input;
@@ -25,20 +23,6 @@ public class SpectateCommand extends Command {
         super("spectate", "Allows you to spectate nearby players");
     }
 
-    @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.then(literal("reset").executes(_ -> {
-            mc.setCameraEntity(mc.player);
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.then(argument("player", PlayerArgumentType.create()).executes(context -> {
-            mc.setCameraEntity(PlayerArgumentType.get(context));
-            Vanilla.sendSystemMessage(mc.player, Component.literal("Sneak to un-spectate."));
-            MeteorClient.EVENT_BUS.subscribe(shiftListener);
-            return SINGLE_SUCCESS;
-        }));
-    }
 
     private static class StaticListener {
         @EventHandler

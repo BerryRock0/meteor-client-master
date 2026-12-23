@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.modules;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
@@ -46,8 +49,6 @@ import meteordevelopment.meteorclient.utils.misc.input.Input;
 import meteordevelopment.meteorclient.utils.misc.input.KeyAction;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import org.jspecify.annotations.Nullable;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -272,6 +273,7 @@ public class Modules extends System<Modules>
 
     private boolean onBinding(boolean isKey, int value, int modifiers)
     {
+        if (isBinding()) meteordevelopment.meteorclient.MeteorClient.LOG.info("[Meteor Debug] onBinding isKey={}, value={}, modifiers={}, awaitingRelease={}", isKey, value, modifiers, awaitingKeyRelease);
         if (!isBinding()) return false;
 
         if (awaitingKeyRelease)
@@ -386,32 +388,33 @@ public class Modules extends System<Modules>
     }
 
     @Override
-    public CompoundTag toTag()
-    {
-        CompoundTag tag = new CompoundTag();
+    public net.minecraft.nbt.CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        ListTag modulesTag = new ListTag();
-        for (Module module : getAll())
-        {
-            CompoundTag moduleTag = module.toTag();
-            if (moduleTag != null)
-                modulesTag.add(moduleTag);
+    @Override
+    public Modules fromTag(net.minecraft.nbt.CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
+
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray modulesJson = new JsonArray();
+        for (Module module : getAll()) {
+            JsonObject moduleJson = module.toJson();
+            if (moduleJson != null) modulesJson.add(moduleJson);
         }
-        tag.put("modules", modulesTag);
-
-        return tag;
+        json.add("modules", modulesJson);
+        return json;
     }
 
     @Override
-    public Modules fromTag(CompoundTag tag)
-    {
+    public Modules fromJson(JsonObject json) {
         disableAll();
+        if (json == null || !json.has("modules") || !json.get("modules").isJsonArray()) return this;
 
-        ListTag modulesTag = Nbt.getListOrEmpty(tag, "modules");
-        for (Tag moduleTagI : modulesTag) {
-            CompoundTag moduleTag = (CompoundTag) moduleTagI;
-            Module module = get(Nbt.getStringOr(moduleTag, "name", ""));
-            if (module != null) module.fromTag(moduleTag);
+        for (JsonElement el : json.getAsJsonArray("modules")) {
+            if (!el.isJsonObject()) continue;
+            JsonObject moduleJson = el.getAsJsonObject();
+            Module module = get(moduleJson.has("name") ? moduleJson.get("name").getAsString() : "");
+            if (module != null) module.fromJson(moduleJson);
         }
 
         return this;
@@ -454,91 +457,59 @@ public class Modules extends System<Modules>
     private void initCombat()
     {
         add(new AnchorAura());
-        add(new AntiAnvil());
-        add(new AntiBed());
         add(new ArrowDodge());
-        add(new AttributeSwap());
-        add(new AutoAnvil());
         add(new AutoArmor());
-        add(new AutoCity());
-        add(new AutoEXP());
-        add(new AutoLog());
         add(new AutoTotem());
-        add(new AutoTrap());
         add(new AutoWeapon());
-        add(new AutoWeb());
         add(new BedAura());
         add(new BowAimbot());
         add(new BowSpam());
-        add(new Burrow());
         add(new Criticals());
         add(new CrystalAura());
         add(new Hitboxes());
-        add(new HoleFiller());
         add(new KillAura());
-        add(new Offhand());
-        add(new Quiver());
-        add(new SelfAnvil());
-        add(new SelfTrap());
-        add(new SelfWeb());
-        add(new Surround());
     }
 
     private void initPlayer()
     {
         add(new AirPlace());
-        add(new AntiAFK());
         add(new AntiHunger());
         add(new AutoEat());
         add(new AutoClicker());
         add(new AutoFish());
-        add(new AutoGap());
-        add(new AutoMend());
         add(new AutoReplenish());
         add(new AutoRespawn());
-        add(new Automaton());
         add(new AutoTool());
         add(new BreakDelay());
-        add(new ChestSwap());
         add(new Collisions());        
-        add(new EXPThrower());
         add(new Clones());
         add(new FastUse());
         add(new GhostHand());
-        add(new InstantRebreak());
         add(new LiquidInteract());
         add(new MiddleClickExtra());
         add(new Modifier());
         add(new Multitask());
-        add(new NameProtect());
         add(new NoInteract());
         add(new NoRotate());
-        add(new NoStatusEffects());
         add(new Portals());
         add(new PotionSaver());
         add(new Reach());
-        add(new Rotation());
         add(new SpeedMine());
     }
 
     private void initMovement()
     {
         add(new AirJump());
-        add(new Anchor());
-        add(new AntiVoid());
         add(new AutoJump());
         add(new AutoWalk());
-        add(new AutoWasp());
         add(new Blink());
         add(new ClickTP());
         add(new ElytraBoost());
         add(new ElytraFly());
         add(new EntityControl());
-        add(new FastClimb());
         add(new Flight());
         add(new GUIMove());
         add(new HighJump());
-        add(new Jesus());
         add(new LongJump());
         add(new NoFall());
         add(new NoSlow());
@@ -552,75 +523,50 @@ public class Modules extends System<Modules>
         add(new Spider());
         add(new Sprint());
         add(new Step());
-        add(new TridentBoost());
         add(new Velocity());
     }
 
     private void initRender()
     {
-        add(new BetterTab());
-        add(new BetterTooltips());
         add(new BlockESP());
         add(new BlockSelection());
-        add(new Blur());
-        add(new BossStack());
         add(new Breadcrumbs());
         add(new BreakIndicators());
         add(new CameraTweaks());
         add(new Chams());
-        add(new CityESP());
         add(new EntityOwner());
         add(new ESP());
         add(new Freecam());
         add(new FreeLook());
         add(new Fullbright());
         add(new HandView());
-        add(new HoleESP());
         add(new ItemPhysics());
         add(new ItemHighlight());
         add(new LightOverlay());
-        add(new LogoutSpots());
         add(new Marker());
         add(new Nametags());
         add(new NoRender());
-        add(new PopChams());
-        add(new StorageESP());
         add(new TimeChanger());
         add(new Tracers());
         add(new Trail());
         add(new Trajectories());
         add(new TunnelESP());
         add(new VoidESP());
-        add(new WallHack());
         add(new WaypointsModule());
         add(new WeatherChanger());
-        add(new Xray());
         add(new Zoom());
     }
 
     private void initWorld()
     {
-        add(new Ambience());
-        add(new AutoBreed());
-        add(new AutoBrewer());
-        add(new AutoMount());
-        add(new AutoNametag());
-        add(new AutoShearer());
-        add(new AutoSign());
-        add(new AutoSmelter());
-        add(new BuildHeight());
         add(new Damages());
-        add(new EChestFarmer());
         add(new EndermanLook());
         add(new Flamethrower());
-        add(new HighwayBuilder());
         add(new LiquidFiller());
-        add(new MobControl());
         add(new NoGhostBlocks());
         add(new Nuker());
         add(new PacketMine());
         add(new Quantities());
-        add(new StashFinder());
         add(new Telekinesis());
         add(new SpawnProofer());
         add(new Timer());
@@ -632,19 +578,11 @@ public class Modules extends System<Modules>
     {
         add(new AntiPacketKick());
         add(new AutoReconnect());
-        add(new ChestPreview());
-        add(new BetterBeacons());
-        add(new BetterChat());
-        add(new BookBot());
         add(new InventoryTweaks());
-        add(new MessageAura());
-        add(new Notebot());
-        add(new Notifier());
         add(new PacketCanceller());
         add(new PacketLogger());
         add(new ServerSpoof());
         add(new SoundBlocker());
-        add(new Spam());
         add(new Swarm());
     }
 }

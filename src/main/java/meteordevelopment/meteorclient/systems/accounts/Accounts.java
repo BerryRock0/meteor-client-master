@@ -5,6 +5,9 @@
 
 package meteordevelopment.meteorclient.systems.accounts;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.systems.System;
@@ -59,34 +62,46 @@ public class Accounts extends System<Accounts> implements Iterable<Account<?>> {
     }
 
     @Override
-    public CompoundTag toTag() {
-        CompoundTag tag = new CompoundTag();
+    public CompoundTag toTag() { return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson()); }
 
-        tag.put("accounts", NbtUtils.listToTag(accounts));
+    @Override
+    public Accounts fromTag(CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        return tag;
+    @Override
+    public JsonObject toJson() {
+        JsonObject json = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (Account<?> account : accounts) {
+            JsonObject a = account.toJson();
+            if (a != null) arr.add(a);
+        }
+        json.add("accounts", arr);
+        return json;
     }
 
     @Override
-    public Accounts fromTag(CompoundTag tag) {
-        MeteorExecutor.execute(() -> accounts = NbtUtils.listFromTag(Nbt.getListOrEmpty(tag, "accounts"), tag1 -> {
-            CompoundTag t = (CompoundTag) tag1;
-            if (!t.contains("type")) return null;
-
-            AccountType type = AccountType.valueOf(Nbt.getStringOr(t, "type", ""));
-
-            try {
-                return switch (type) {
-                    case Cracked -> new CrackedAccount(null).fromTag(t);
-                    case Microsoft -> new MicrosoftAccount(null).fromTag(t);
-                    case TheAltening -> new TheAlteningAccount(null).fromTag(t);
-                    case Session -> new SessionAccount(null).fromTag(t);
-                };
-            } catch (NbtException _) {
-                return null;
+    public Accounts fromJson(JsonObject json) {
+        MeteorExecutor.execute(() -> {
+            List<Account<?>> list = new ArrayList<>();
+            if (json != null && json.has("accounts") && json.get("accounts").isJsonArray()) {
+                for (JsonElement el : json.getAsJsonArray("accounts")) {
+                    if (!el.isJsonObject()) continue;
+                    JsonObject t = el.getAsJsonObject();
+                    if (!t.has("type")) continue;
+                    try {
+                        AccountType type = AccountType.valueOf(t.get("type").getAsString());
+                        Account<?> account = switch (type) {
+                            case Cracked -> new CrackedAccount(null).fromJson(t);
+                            case Microsoft -> new MicrosoftAccount(null).fromJson(t);
+                            case TheAltening -> new TheAlteningAccount(null).fromJson(t);
+                            case Session -> new SessionAccount(null).fromJson(t);
+                        };
+                        if (account != null) list.add(account);
+                    } catch (Throwable ignored) {}
+                }
             }
-        }));
-
+            accounts = list;
+        });
         return this;
     }
 }

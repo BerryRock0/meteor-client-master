@@ -5,11 +5,10 @@
 
 package meteordevelopment.meteorclient.systems.modules;
 
+import com.google.gson.JsonObject;
 import meteordevelopment.meteorclient.mc.Nbt;
 
 import meteordevelopment.meteorclient.MeteorClient;
-import meteordevelopment.meteorclient.addons.AddonManager;
-import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.settings.Settings;
@@ -21,7 +20,6 @@ import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.NonNull;
@@ -39,7 +37,6 @@ public abstract class Module implements ISerializable<Module>, Comparable<Module
     public final String[] aliases;
     public final Color color;
 
-    public final MeteorAddon addon;
     public final Settings settings = new Settings();
 
     private boolean active;
@@ -66,15 +63,7 @@ public abstract class Module implements ISerializable<Module>, Comparable<Module
         this.aliases = aliases;
         this.color = Color.fromHsv(Utils.random(0.0, 360.0), 0.35, 1);
 
-        String classname = this.getClass().getName();
-        for (MeteorAddon addon : AddonManager.ADDONS)
-        if (classname.startsWith(addon.getPackage()))
-        {
-            this.addon = addon;
-            return;
-        }
 
-        this.addon = null;
     }
 
     public Module(Category category, String name, String desc)
@@ -179,38 +168,43 @@ public abstract class Module implements ISerializable<Module>, Comparable<Module
     }
 
     @Override
-    public CompoundTag toTag()
-    {
-        if (!serialize)
-            return null;
-        CompoundTag tag = new CompoundTag();
-
-        tag.putString("name", name);
-        tag.put("keybind", keybind.toTag());
-        tag.putBoolean("toggleOnKeyRelease", toggleOnBindRelease);
-        tag.putBoolean("chatFeedback", chatFeedback);
-        tag.putBoolean("favorite", favorite);
-        tag.put("settings", settings.toTag());
-        tag.putBoolean("active", active);
-
-        return tag;
+    public net.minecraft.nbt.CompoundTag toTag() {
+        if (!serialize) return null;
+        return meteordevelopment.meteorclient.utils.misc.NbtUtils.jsonToNbt(toJson());
     }
 
     @Override
-    public Module fromTag(CompoundTag tag)
-    {
-        // General
-        keybind.fromTag(Nbt.getCompoundOrEmpty(tag, "keybind"));
-        toggleOnBindRelease = Nbt.getBooleanOr(tag, "toggleOnKeyRelease", false);
-        chatFeedback = !tag.contains("chatFeedback") || Nbt.getBooleanOr(tag, "chatFeedback", false);
-        favorite = Nbt.getBooleanOr(tag, "favorite", false);
+    public Module fromTag(net.minecraft.nbt.CompoundTag tag) { return fromJson(meteordevelopment.meteorclient.utils.misc.NbtUtils.nbtToJson(tag)); }
 
-        // Settings
-        Tag settingsTag = tag.get("settings");
-        if (settingsTag instanceof CompoundTag compoundTag)
-            settings.fromTag(compoundTag);
+    @Override
+    public JsonObject toJson() {
+        if (!serialize) return null;
+        JsonObject json = new JsonObject();
 
-        boolean active = Nbt.getBooleanOr(tag, "active", false);
+        json.addProperty("name", name);
+        JsonObject kb = keybind.toJson();
+        if (kb != null) json.add("keybind", kb);
+        json.addProperty("toggleOnKeyRelease", toggleOnBindRelease);
+        json.addProperty("chatFeedback", chatFeedback);
+        json.addProperty("favorite", favorite);
+        JsonObject s = settings.toJson();
+        if (s != null) json.add("settings", s);
+        json.addProperty("active", active);
+
+        return json;
+    }
+
+    @Override
+    public Module fromJson(JsonObject json) {
+        if (json == null) return this;
+        if (json.has("keybind") && json.get("keybind").isJsonObject()) keybind.fromJson(json.getAsJsonObject("keybind"));
+        toggleOnBindRelease = json.has("toggleOnKeyRelease") && json.get("toggleOnKeyRelease").getAsBoolean();
+        chatFeedback = !json.has("chatFeedback") || json.get("chatFeedback").getAsBoolean();
+        favorite = json.has("favorite") && json.get("favorite").getAsBoolean();
+
+        if (json.has("settings") && json.get("settings").isJsonObject()) settings.fromJson(json.getAsJsonObject("settings"));
+
+        boolean active = json.has("active") && json.get("active").getAsBoolean();
         if (active != isActive()) toggle();
 
         return this;

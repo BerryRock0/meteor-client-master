@@ -19,7 +19,9 @@ public class MixinPlugin implements IMixinConfigPlugin {
     private static boolean loaded;
 
     private static boolean isOriginsPresent;
-    private static boolean isIndigoPresent;
+    public static boolean isIndigoPresent;
+    private static boolean isLithiumPresent;
+    private static boolean isMetallumPresent;
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -27,6 +29,8 @@ public class MixinPlugin implements IMixinConfigPlugin {
 
         isIndigoPresent = FabricLoader.getInstance().isModLoaded("fabric-renderer-indigo");
         isOriginsPresent = FabricLoader.getInstance().isModLoaded("origins");
+        isLithiumPresent = FabricLoader.getInstance().isModLoaded("lithium");
+        isMetallumPresent = FabricLoader.getInstance().isModLoaded("metallum");
 
         loaded = true;
     }
@@ -44,6 +48,10 @@ public class MixinPlugin implements IMixinConfigPlugin {
             return !isOriginsPresent;
         } else if (mixinClassName.startsWith(mixinPackage + ".indigo")) {
             return isIndigoPresent;
+        } else if (mixinClassName.startsWith(mixinPackage + ".lithium")) {
+            return isLithiumPresent;
+        } else if (mixinClassName.startsWith(mixinPackage + ".metallum")) {
+            return isMetallumPresent;
         }
 
         return true;

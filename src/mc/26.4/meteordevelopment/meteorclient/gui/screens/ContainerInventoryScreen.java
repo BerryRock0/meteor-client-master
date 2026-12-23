@@ -9,7 +9,6 @@ import meteordevelopment.meteorclient.mc.PoseStack2D;
 
 import meteordevelopment.meteorclient.mc.Vanilla;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.render.BetterTooltips;
 import meteordevelopment.meteorclient.utils.Utils;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -134,24 +133,10 @@ public class ContainerInventoryScreen extends Screen {
     }
 
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-
-        ItemStack stack = getSelectedItem((int) click.x(), (int) click.y());
-        if (tooltips.shouldOpenContents(click)) {
-            return tooltips.openContent(stack);
-        }
-
         return false;
     }
 
     public boolean keyPressed(@NonNull KeyEvent input) {
-        BetterTooltips tooltips = Modules.get().get(BetterTooltips.class);
-
-        ItemStack stack = getSelectedItem((int) mc.mouseHandler.getScaledXPos(mc.getWindow()), (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));
-        if (tooltips.shouldOpenContents(input)) {
-            return tooltips.openContent(stack);
-        }
-
         if (input.key() == InputConstants.KEY_ESCAPE || Vanilla.matchesKey(mc.options.keyInventory, input)) {
             onClose();
             return true;

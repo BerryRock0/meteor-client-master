@@ -5,7 +5,6 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
@@ -23,35 +22,14 @@ public class BindsCommand extends Command {
         super("binds", "List of all bound modules.");
     }
 
+
     @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.executes(_ -> {
-            // Modules
-            List<Module> modules = Modules.get().getAll().stream()
-                .filter(module -> module.keybind.isSet())
-                .toList();
-
-            ChatUtils.info("--- Bound Modules ((highlight)%d(default)) ---", modules.size());
-
-            for (Module module : modules) {
-                HoverEvent hoverEvent = new HoverEvent.ShowText(getTooltip(module));
-
-                MutableComponent text = Component.literal(module.title).withStyle(ChatFormatting.WHITE);
-                text.setStyle(text.getStyle().withHoverEvent(hoverEvent));
-
-                MutableComponent sep = Component.literal(" - ");
-                sep.setStyle(sep.getStyle().withHoverEvent(hoverEvent));
-                text.append(sep.withStyle(ChatFormatting.GRAY));
-
-                MutableComponent key = Component.literal(module.keybind.toString());
-                key.setStyle(key.getStyle().withHoverEvent(hoverEvent));
-                text.append(key.withStyle(ChatFormatting.GRAY));
-
-                ChatUtils.sendMsg(text);
-            }
-
-            return SINGLE_SUCCESS;
-        });
+    public void run(String label, java.util.List<String> args) throws Exception {
+        java.util.List<Module> bound = Modules.get().getAll().stream().filter(m -> m.keybind.isSet()).toList();
+        ChatUtils.info("--- Bound Modules (%d) ---", bound.size());
+        for (Module module : bound) {
+            ChatUtils.info("(highlight)%s(default): (highlight)%s", module.title, module.keybind.toString());
+        }
     }
 
     private MutableComponent getTooltip(Module module) {

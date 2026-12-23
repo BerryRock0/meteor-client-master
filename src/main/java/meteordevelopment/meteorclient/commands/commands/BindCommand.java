@@ -5,9 +5,7 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
-import meteordevelopment.meteorclient.commands.arguments.ModuleArgumentType;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 
@@ -16,14 +14,14 @@ public class BindCommand extends Command {
         super("bind", "Binds a specified module to the next pressed key.");
     }
 
+
     @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.then(argument("module", ModuleArgumentType.create()).executes(context -> {
-            Module module = context.getArgument("module", Module.class);
-            Modules.get().setModuleToBind(module);
-            Modules.get().awaitKeyRelease();
-            module.info("Press a key to bind the module to.");
-            return SINGLE_SUCCESS;
-        }));
+    public void run(String label, java.util.List<String> args) throws Exception {
+        if (args.isEmpty()) { error("Usage: .bind <module>"); return; }
+        Module module = Modules.get().get(String.join(" ", args));
+        if (module == null) { error("Module (highlight)%s(default) not found.", String.join(" ", args)); return; }
+        Modules.get().setModuleToBind(module);
+        Modules.get().awaitKeyRelease();
+        module.info("Press a key to bind the module to.");
     }
 }

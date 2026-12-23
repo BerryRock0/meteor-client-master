@@ -5,17 +5,12 @@
 
 package meteordevelopment.meteorclient.commands.commands;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.tree.CommandNode;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.commands.Commands;
-import meteordevelopment.meteorclient.commands.arguments.CommandArgumentType;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-
-import java.util.Map;
 
 public class HelpCommand extends Command {
     public HelpCommand() {
@@ -23,16 +18,11 @@ public class HelpCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<Object> builder) {
-        builder.then(argument("command", CommandArgumentType.create()).executes(context -> {
-            showHelp(CommandArgumentType.get(context));
-            return SINGLE_SUCCESS;
-        }));
-
-        builder.executes(_ -> {
-            showHelp(this);
-            return SINGLE_SUCCESS;
-        });
+    public void run(String label, java.util.List<String> args) throws Exception {
+        if (args.isEmpty()) { showHelp(this); return; }
+        Command cmd = Commands.get(args.get(0));
+        if (cmd == null) { error("Command (highlight)%s(default) not found.", args.get(0)); return; }
+        showHelp(cmd);
     }
 
     private void showHelp(Command cmd) {
@@ -45,29 +35,7 @@ public class HelpCommand extends Command {
             msg.append(Component.literal(String.join(", ", cmd.getAliases())).withStyle(ChatFormatting.AQUA));
         }
 
-        msg.append(getUsageText(cmd));
+        msg.append(Component.literal("\n Usage: ").withStyle(ChatFormatting.GRAY).append(Component.literal(cmd.toString()).withStyle(ChatFormatting.GREEN)));
         ChatUtils.sendMsg(msg);
-    }
-
-    private MutableComponent getUsageText(Command cmd) {
-        var source = mc.getConnection().getSuggestionsProvider();
-        CommandNode<Object> root = Commands.DISPATCHER.getRoot();
-        CommandNode<Object> node = root.getChild(cmd.getName());
-
-        MutableComponent usagesText = Component.literal("");
-
-        if (node != null) {
-            Map<CommandNode<Object>, String> usages = Commands.DISPATCHER.getSmartUsage(node, source);
-
-            for (String usage : usages.values()) {
-                usagesText.append(Component.literal("\n " + cmd + " ").withStyle(ChatFormatting.GREEN)).append(Component.literal(usage).withStyle(ChatFormatting.GREEN));
-            }
-        }
-
-        if (usagesText.getString().isEmpty()) {
-            usagesText.append(Component.literal("\n " + cmd).withStyle(ChatFormatting.GREEN));
-        }
-
-        return Component.literal("\n Usage:").withStyle(ChatFormatting.GRAY).append(usagesText);
     }
 }
