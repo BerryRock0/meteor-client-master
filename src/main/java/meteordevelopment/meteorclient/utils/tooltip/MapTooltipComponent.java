@@ -30,13 +30,13 @@ public class MapTooltipComponent implements ClientTooltipComponent, MeteorToolti
 
     @Override
     public int getHeight(@NonNull Font textRenderer) {
-        double scale = Modules.get().get(BetterTooltips.class).mapsScale.get();
+        double scale = 1.0;
         return (int) ((128 + 16) * scale) + 2;
     }
 
     @Override
     public int getWidth(@NonNull Font textRenderer) {
-        double scale = Modules.get().get(BetterTooltips.class).mapsScale.get();
+        double scale = 1.0;
         return (int) ((128 + 16) * scale);
     }
 
@@ -47,7 +47,7 @@ public class MapTooltipComponent implements ClientTooltipComponent, MeteorToolti
 
     @Override
     public void extractImage(@NonNull Font font, int x, int y, int width, int height, GuiGraphicsExtractor graphics) {
-        var scale = Modules.get().get(BetterTooltips.class).mapsScale.get().floatValue();
+        var scale = 1.0f;
 
         // Background
         int size = (int) ((128 + 16) * scale);

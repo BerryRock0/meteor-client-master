@@ -44,8 +44,7 @@ public abstract class FluidRendererMixin {
 
     @Inject(method = "tesselate", at = @At("HEAD"), cancellable = true)
     private void onTesselate(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState, CallbackInfo ci) {
-        Ambience ambience = Modules.get().get(Ambience.class);
-        AMBIENT.set(ambience.isActive() && ambience.customLavaColor.get() && fluidState.is(FluidTags.LAVA));
+        AMBIENT.set(false);
 
         // Xray and Wallhack
         int alpha = Xray.getFluidAlpha(fluidState, pos);
