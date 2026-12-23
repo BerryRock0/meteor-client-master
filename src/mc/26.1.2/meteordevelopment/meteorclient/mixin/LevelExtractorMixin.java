@@ -94,7 +94,7 @@ public abstract class LevelExtractorMixin {
     private boolean isEntityVisible$forceRender(boolean original) {
         if (esp.forceRender()) return true;
         return original;
-    }    }
+    }
 
     @Inject(method = "extractBlockDestroyAnimation", at = @At("HEAD"), cancellable = true)
     private void onExtractBlockDestroyAnimation(CallbackInfo ci) {
