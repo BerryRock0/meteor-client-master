@@ -14,8 +14,6 @@ loom = "1.20.1"
 orbit = "0.2.4"
 # Starscript (https://github.com/MeteorDevelopment/starscript)
 starscript = "0.2.5"
-# DiscordRPC (https://github.com/MeteorDevelopment/java-discord-rpc)
-discordipc = "1.1"
 # MinecraftAuth (https://github.com/RaphiMC/MinecraftAuth)
 minecraftauth = "5.0.2"
 
