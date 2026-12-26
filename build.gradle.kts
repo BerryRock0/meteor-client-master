@@ -157,11 +157,6 @@ val legacySourceDir = if (legacySourceCommit != null) {
             return if (end < 0) text else text.substring(0, start) + replacement + text.substring(end)
         }
 
-        val discord = File(pkgDir, "systems/modules/misc/DiscordPresence.java")
-        if (discord.isFile) {
-            discord.writeText(discord.readText().replace("me.jellysquid.mods.sodium.client", "sodium.client"))
-        }
-
         listOf("systems/modules/render/Xray.java", "systems/modules/render/WallHack.java").forEach { rel ->
             val file = File(pkgDir, rel)
             if (file.isFile) {
@@ -386,14 +381,7 @@ dependencies {
     if (legacyProps != null) {
         val orbit = legacyProps.getProperty("orbit_version") ?: libs.versions.orbit.get()
         jij("meteordevelopment:orbit:$orbit")
-
-        val discord = legacyProps.getProperty("discordipc_version")
-        if (discord != null) {
-            jij("meteordevelopment:discord-ipc:$discord")
-        } else {
-            val oldDiscord = legacyProps.getProperty("discordrpc_version")
-            if (oldDiscord != null) jij("club.minnced:java-discord-rpc:$oldDiscord")
-        }
+        
         val reflections = legacyProps.getProperty("reflections_version")
         if (reflections != null) implementation("org.reflections:reflections:$reflections")
         val netty = legacyProps.getProperty("netty_version") ?: "4.1.90.Final"
@@ -404,10 +392,10 @@ dependencies {
         compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 
         // Pre-1.17 snapshots use Alpine, typetools and the Vatuu Discord RPC.
-        if (legacyProps.getProperty("baritone_version") == null) {
+        if (legacyProps.getProperty("baritone_version") == null)
+        {
             compileOnly("com.github.ZeroMemes:Alpine:1.9")
             compileOnly("net.jodah:typetools:0.5.0")
-            compileOnly("com.github.Vatuu:discord-rpc:1.6.2")
         }
     }
 }
